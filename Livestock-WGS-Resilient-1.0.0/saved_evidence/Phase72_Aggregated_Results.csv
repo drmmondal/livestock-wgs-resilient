@@ -1,0 +1,7 @@
+comparison,endpoint,target_bases,masked_bases,joint_callable,a_only_callable,b_only_callable,neither_callable,genotype_agree,genotype_disagree,nonreference_joint_sites,nonreference_genotype_agree,heterozygote_union,heterozygote_agree,snp_allele_intersection,snp_allele_union,joint_indel_anchors,indel_a_alleles,indel_b_alleles,indel_allele_intersection,indel_allele_union,indel_dosage_agree,indel_a_outside_joint,indel_b_outside_joint,genotype_concordance,nonreference_genotype_concordance,heterozygote_concordance,snp_jaccard,discordance_per_million,indel_jaccard,indel_dosage_concordance
+A_vs_B,strict,10000000,13699,32481,0,0,9953820,32481,0,32481,32481,18465,18465,32481,32481,9478312,4105,4105,4105,4105,4105,0,0,1.0,1.0,1.0,1.0,0.0,1.0,1.0
+A_vs_B,depth_sensitivity,10000000,13699,9471952,77,17,514255,9471952,0,32481,32481,18465,18465,32481,32481,9478312,4105,4105,4105,4105,4105,0,0,1.0,1.0,1.0,1.0,0.0,1.0,1.0
+B_vs_C,strict,10000000,13699,32481,0,0,9953820,32481,0,32481,32481,18465,18465,32481,32481,9478329,4105,4105,4105,4105,4105,0,0,1.0,1.0,1.0,1.0,0.0,1.0,1.0
+B_vs_C,depth_sensitivity,10000000,13699,9471969,0,0,514332,9471969,0,32481,32481,18465,18465,32481,32481,9478329,4105,4105,4105,4105,4105,0,0,1.0,1.0,1.0,1.0,0.0,1.0,1.0
+A_vs_C,strict,10000000,13699,32481,0,0,9953820,32481,0,32481,32481,18465,18465,32481,32481,9478312,4105,4105,4105,4105,4105,0,0,1.0,1.0,1.0,1.0,0.0,1.0,1.0
+A_vs_C,depth_sensitivity,10000000,13699,9471952,77,17,514255,9471952,0,32481,32481,18465,18465,32481,32481,9478312,4105,4105,4105,4105,4105,0,0,1.0,1.0,1.0,1.0,0.0,1.0,1.0

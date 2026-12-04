@@ -1,0 +1,3 @@
+# Historical source evidence
+
+12 original source files, verified against archived SHA-256 manifests. Python syntax parsed; no historical workflow executed in this audit. Phase85E8 is an incomplete historical Python source set; Phase85E12 is the corrected Nextflow comparator; Phase87C supplies original prepare.py. These are separate evidence snapshots, not an integrated executable release. The original corrected Phase72G2 variant comparator remains unauthenticated; use the Phase94 reconstruction in portable/. No licence granted by this review package. Author rights and third-party compatibility require confirmation. Privacy screening was limited to selected source text patterns.
