@@ -1,0 +1,88 @@
+name: SP3A functional validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bwa samtools bcftools
+          python -m pip install -r Livestock-WGS-Resilient-1.0.0/requirements-review.txt
+          curl -fsSL https://github.com/nextflow-io/nextflow/releases/download/v24.10.4/nextflow -o /tmp/nextflow
+          chmod +x /tmp/nextflow
+          echo /tmp >> "$GITHUB_PATH"
+          samtools --version
+          bcftools --version
+      - name: Verify exact release and existing tests
+        working-directory: Livestock-WGS-Resilient-1.0.0
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          (cd portable && python -B -m unittest -v)
+          (cd workflow && python -B -m unittest -v test_smoke)
+          python -B portable/verify.py saved_evidence
+      - name: Real-tool integration test
+        working-directory: Livestock-WGS-Resilient-1.0.0
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/validation-evidence"
+          python -B validate_release.py 2>&1 | tee "$GITHUB_WORKSPACE/validation-evidence/integration.log"
+      - name: Synthetic variant and Nextflow tests
+        working-directory: Livestock-WGS-Resilient-1.0.0
+        run: |
+          python -B - <<'PY' 2>&1 | tee "$GITHUB_WORKSPACE/validation-evidence/functional.log"
+          import os, sys, random, subprocess as sp, json, hashlib
+          from pathlib import Path
+          root=Path.cwd(); d=Path(os.environ['GITHUB_WORKSPACE'])/'validation-evidence'/'run'; d.mkdir()
+          def run(*args): sp.run(list(map(str,args)),check=True)
+          rng=random.Random(42); seq=''.join(rng.choices('ACGT',k=6000)); pos=2000; alt=next(x for x in 'ACGT' if x!=seq[pos-1]); anchor=4000; ins=next(x for x in ('ACG','TGC','GAT','CTA') if x[-1]!=seq[anchor-1] and x[0]!=seq[anchor]); hap=seq[:pos-1]+alt+seq[pos:anchor]+ins+seq[anchor:]
+          bundle=d/'reference'; bundle.mkdir(); ref=bundle/'ARS1_genomic.fna'; ref.write_text('>chrSynthetic\n'+seq+'\n'); run('bwa','index',ref)
+          reads=[]
+          for j in range(2):
+              a,b=d/f'p{j}_R1.fq',d/f'p{j}_R2.fq'; reads.extend([a,b])
+              with a.open('w') as f,b.open('w') as g:
+                  for i,p in enumerate(range(j*11,5580,22)):
+                      frag=330+(i%7)*10; r1=hap[p:p+150]; r2=hap[p+frag-150:p+frag].translate(str.maketrans('ACGT','TGCA'))[::-1]; name=f'p{j}_{i}'
+                      f.write(f'@{name}/1\n{r1}\n+\n'+ 'I'*150+'\n'); g.write(f'@{name}/2\n{r2}\n+\n'+'I'*150+'\n')
+          out=d/'experiment'; run(sys.executable,root/'workflow/experiment.py',out,ref,*reads,'--seed','42','--sample-id','SYNTHETIC','--region','chrSynthetic','1','6000')
+          report=json.loads((out/'report.json').read_text()); assert report['alignment']['partitioned_resumed']['exact']; assert 'REUSE p1' in (out/'resumed_second.log').read_text()
+          v=json.loads((out/'variant/report.json').read_text())['comparisons']['BC']; print('Strict BC comparison:',json.dumps(v)); assert v['joint_callable']>0 and v['nonreference_joint_sites']>0 and v['genotype_agreement']==1 and v['nonreference_genotype_concordance']==1
+          failures=[]
+          for arm in 'ABC':
+              bcf=out/'variant'/arm/'norm.bcf'; run('bcftools','view','-Ov','-o',d/f'{arm}.vcf',bcf)
+              rows=[line.split('\t') for line in (out/'variant'/arm/'all.tsv').read_text().splitlines()]; assert any(int(r[1])==pos and r[2]==seq[pos-1] and r[3]==alt and r[4] in ('1/1','1|1') for r in rows), f'{arm}: SNP not recovered'; print(arm, 'nonreference calls:', [r for r in rows if '1' in r[4].replace('|','/').split('/')])
+              if not any(int(r[1])==anchor and r[2]==seq[anchor-1] and r[3]==seq[anchor-1]+ins and r[4] in ('1/1','1|1') for r in rows): failures.append(f'{arm}: insertion not recovered'); print('Insertion-region rows:', [r for r in rows if abs(int(r[1])-anchor)<=12])
+          print('Known SNP recovered in all arms; insertion failures:', failures)
+          nf=root/'historical_sources/85E12/Corrected_Comparator/main.nf'; manifest=out/'inputs/partitioned.tsv'; nfout=d/'nextflow-output'; identity=hashlib.sha256(ref.read_bytes()).hexdigest(); args=['nextflow','run',nf,'--samples',manifest,'--ref',bundle,'--sample_id','SYNTHETIC','--outdir',nfout,'--identity',identity,'-work-dir',d/'nf-work']; run(*args); run(*args,'-resume')
+          sys.path.insert(0,str(root/'workflow')); from semantic_qc import audit; from disk_concordance import compare
+          import csv
+          left=[]; right=[]
+          for row in csv.DictReader(manifest.open(),delimiter='\t'):
+              ident=row['id']; bam=nfout/f'{ident}.bam'; audit('samtools',bam,int(row['pairs']))
+              for src,arr,label in [(bam,left,'nf'),(out/'partitioned'/f'{ident}.bam',right,'py')]:
+                  dest=d/f'{label}-{ident}.sam'; run('samtools','view','-h','-o',dest,src); arr.append(dest)
+          assert compare(left,right,str(d))['exact']; print('Nextflow/Python alignment concordance PASS')
+          os.environ['SP3_SAMPLE_ID']='SYNTHETIC'; bam=out/'resumed/p1.bam'; bam.write_bytes(b'corrupt'); run(sys.executable,root/'workflow/recovery_arm.py',manifest,ref,out/'resumed'); assert list((out/'resumed').glob('quarantine_p1_*')); audit('samtools',bam,int(next(csv.DictReader(manifest.open(),delimiter='\t'))['pairs'])); print('Real BAM corruption recovery PASS')
+          assert not failures, failures
+          PY
+      - name: Preserve evidence even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sp3a-validation-evidence
+          path: validation-evidence/
+          if-no-files-found: warn

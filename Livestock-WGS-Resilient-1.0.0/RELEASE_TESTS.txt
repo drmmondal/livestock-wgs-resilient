@@ -9,3 +9,5 @@ Ran 4 tests in 0.013s
 OK
 Phase72_Window_Results.csv PASS 60 rows
 Phase72_Aggregated_Results.csv PASS 6 rows
+
+Run #5: 43 s workflow duration; 508 synthetic read pairs; 1,016 canonical records identical across A/B/C; two homozygous variants recovered in all arms; one strict jointly callable SNP; no heterozygotes; Nextflow/Python concordance and corrupted BAM recovery passed. Five archived BAM SHA-256 digests independently checked against the supplied report. See functional_validation/run5_evidence.zip.

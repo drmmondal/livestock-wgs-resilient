@@ -1,0 +1,370 @@
+[bwa_index] Pack FASTA... 0.00 sec
+[bwa_index] Construct BWT for the packed sequence...
+[bwa_index] 0.00 seconds elapse.
+[bwa_index] Update BWT... 0.00 sec
+[bwa_index] Pack forward-only FASTA... 0.00 sec
+[bwa_index] Construct SA from BWT and Occ... 0.00 sec
+[main] Version: 0.7.17-r1188
+[main] CMD: bwa index /tmp/sp3a-eas48s8_/ref.fa
+[main] Real time: 0.013 sec; CPU: 0.003 sec
+{
+  "sample_id": "SYNTHETIC",
+  "seed": 42,
+  "order": [
+    "partitioned",
+    "continuous",
+    "resumed"
+  ],
+  "source_sha256": {
+    "/tmp/sp3a-eas48s8_/p0_R1.fq": "f130f510e62e7a256c4770d207e999696bc5010f061a454165c56e20cf2acf77",
+    "/tmp/sp3a-eas48s8_/p0_R2.fq": "79c05c03dce1f5f8aba3cb1191d7182febafe58bbc2c790846a01f5fb2b7698b",
+    "/tmp/sp3a-eas48s8_/p1_R1.fq": "c76e63d239864fb5d18417f4870953c4534a56cd2bade7273a04f4b087fb03c9",
+    "/tmp/sp3a-eas48s8_/p1_R2.fq": "c967af43009937430eaa5cb07538b6e7bf5ba90050cdec9ad4c1c4af3f8542c4"
+  },
+  "software": {
+    "bwa": "c55e7854bd19284ff72a1f1ceb0319a611ac3be7359a97d9ffb18ca0a0d04184",
+    "samtools": "e795122c091f1795179a57904087dbacc3106c90e8b2f65ec86c6714586b6861",
+    "sort": "0052ad741146f4c344e61a9606b37209df7113ae9d569c620d1640e176d982d3",
+    "bcftools": "e5f10c99745c55212035683e150e8e31eb0f82425de4cae4ab7a3258183b2cdb"
+  },
+  "timings_seconds": {
+    "prepare": 0.03349375499999496,
+    "partitioned": 0.1545228399999985,
+    "continuous": 0.09629868000000386,
+    "resumed": [
+      0.10307322799999952,
+      0.10899684799998965
+    ],
+    "variant": 0.4864080069999943
+  },
+  "interruption": "controlled boundary stop, not process or cloud failure",
+  "alignment": {
+    "continuous_partitioned": {
+      "left_records": 800,
+      "right_records": 800,
+      "shared_records": 800,
+      "left_only": 0,
+      "right_only": 0,
+      "discordant_read_names": 0,
+      "exact": true,
+      "left_sha256": "5fe1deb92bc5623d7d8a54d0ced9e37cceda47bf43228173b01ddbeb6a26a4c7",
+      "right_sha256": "5fe1deb92bc5623d7d8a54d0ced9e37cceda47bf43228173b01ddbeb6a26a4c7",
+      "nonempty": true
+    },
+    "partitioned_resumed": {
+      "left_records": 800,
+      "right_records": 800,
+      "shared_records": 800,
+      "left_only": 0,
+      "right_only": 0,
+      "discordant_read_names": 0,
+      "exact": true,
+      "left_sha256": "5fe1deb92bc5623d7d8a54d0ced9e37cceda47bf43228173b01ddbeb6a26a4c7",
+      "right_sha256": "5fe1deb92bc5623d7d8a54d0ced9e37cceda47bf43228173b01ddbeb6a26a4c7",
+      "nonempty": true
+    },
+    "continuous_resumed": {
+      "left_records": 800,
+      "right_records": 800,
+      "shared_records": 800,
+      "left_only": 0,
+      "right_only": 0,
+      "discordant_read_names": 0,
+      "exact": true,
+      "left_sha256": "5fe1deb92bc5623d7d8a54d0ced9e37cceda47bf43228173b01ddbeb6a26a4c7",
+      "right_sha256": "5fe1deb92bc5623d7d8a54d0ced9e37cceda47bf43228173b01ddbeb6a26a4c7",
+      "nonempty": true
+    }
+  }
+}
+{
+  "reference_sha256": "418f74851e92af95f4f9e9ecbbf1ab8667e40e6e176dd37f3c958030d39fb6d3",
+  "inputs": {
+    "A": [
+      {
+        "bam": "/tmp/sp3a-eas48s8_/experiment/continuous/continuous.bam",
+        "sha256": "9841da5ddb6f3e1af8a70d246566573ea6b59c4799a26f1adb6b6c59878a10c7",
+        "checkpoint_sha256": "a35e306a73e43e0f659f3459e7ce10203bfa6ad5b83c4713342ba56cb788f09c",
+        "qc": {
+          "total": 800,
+          "primary": 800,
+          "read1": 400,
+          "read2": 400,
+          "paired": 800,
+          "invalid_mate_flags": 0,
+          "expected_pairs": 400
+        },
+        "settings": {
+          "sample_id": "SYNTHETIC",
+          "reference": {
+            "": "418f74851e92af95f4f9e9ecbbf1ab8667e40e6e176dd37f3c958030d39fb6d3",
+            ".amb": "4c27ad28ba3d118a3f430075d60da8c60b1deb2e28f5d605e8bc31a155ab16b7",
+            ".ann": "7d945ceb355e47732add0d4194145cac9d9b7412e953a82c7db4760340379cb4",
+            ".bwt": "570db68e2ebc20ec0ffa24a5bd325f7ba2c4768a7749bfac8ee8fd9a31bed1ad",
+            ".pac": "042029a6631cb05f0db8233a07bd01ed391d8bef27d49c5041d6f7c6316a4354",
+            ".sa": "29ae0b82054f679ddc8da29e84fab8229457deee6ee6da93fbab35d9e33dac3b"
+          },
+          "software": {
+            "bwa": "c55e7854bd19284ff72a1f1ceb0319a611ac3be7359a97d9ffb18ca0a0d04184",
+            "samtools": "e795122c091f1795179a57904087dbacc3106c90e8b2f65ec86c6714586b6861"
+          },
+          "code": {
+            "task.py": "b4ecbcd8d59737ee26023a8e7ff64fcc65d38bbf283fefdecd5249c1e152458e",
+            "semantic_qc.py": "d667d07d93aa1432da9ffbcb906b1973c7ec7088af34ab86e9a88e6b920e72d3",
+            "recovery_arm.py": "017b653e154a6f384704e95266baa2aea579c69518c01488e86260d52223c143"
+          },
+          "manifest": "a5005336dda17c0df6e5133a0320f68124f122427f111556a7bbf8de2fb90c99",
+          "inputs": [
+            "1b53d888ad72060714ec2fa0dbd53006cb164b0e7acd6724450cd1e72b42f0f7",
+            "eeb886547001d701ffccaa5859d1aa77d5780375bd765dc5e9568a5516da8ffb"
+          ],
+          "pairs": 400
+        }
+      }
+    ],
+    "B": [
+      {
+        "bam": "/tmp/sp3a-eas48s8_/experiment/partitioned/p1.bam",
+        "sha256": "8a3dd56da0a79a411c48bbc54c8fd23aaa48a36c3b0a56bcc85fc74602812f88",
+        "checkpoint_sha256": "e6bf306acaa6ebf3acf732d7f95dd16e702690c966663a470d5c98b8c7a410d1",
+        "qc": {
+          "total": 400,
+          "primary": 400,
+          "read1": 200,
+          "read2": 200,
+          "paired": 400,
+          "invalid_mate_flags": 0,
+          "expected_pairs": 200
+        },
+        "settings": {
+          "sample_id": "SYNTHETIC",
+          "reference": {
+            "": "418f74851e92af95f4f9e9ecbbf1ab8667e40e6e176dd37f3c958030d39fb6d3",
+            ".amb": "4c27ad28ba3d118a3f430075d60da8c60b1deb2e28f5d605e8bc31a155ab16b7",
+            ".ann": "7d945ceb355e47732add0d4194145cac9d9b7412e953a82c7db4760340379cb4",
+            ".bwt": "570db68e2ebc20ec0ffa24a5bd325f7ba2c4768a7749bfac8ee8fd9a31bed1ad",
+            ".pac": "042029a6631cb05f0db8233a07bd01ed391d8bef27d49c5041d6f7c6316a4354",
+            ".sa": "29ae0b82054f679ddc8da29e84fab8229457deee6ee6da93fbab35d9e33dac3b"
+          },
+          "software": {
+            "bwa": "c55e7854bd19284ff72a1f1ceb0319a611ac3be7359a97d9ffb18ca0a0d04184",
+            "samtools": "e795122c091f1795179a57904087dbacc3106c90e8b2f65ec86c6714586b6861"
+          },
+          "code": {
+            "task.py": "b4ecbcd8d59737ee26023a8e7ff64fcc65d38bbf283fefdecd5249c1e152458e",
+            "semantic_qc.py": "d667d07d93aa1432da9ffbcb906b1973c7ec7088af34ab86e9a88e6b920e72d3",
+            "recovery_arm.py": "017b653e154a6f384704e95266baa2aea579c69518c01488e86260d52223c143"
+          },
+          "manifest": "7864d9c0a3516038011aedb565a3a372298453eeca91bbf1bf35e20c11bc8f18",
+          "inputs": [
+            "f130f510e62e7a256c4770d207e999696bc5010f061a454165c56e20cf2acf77",
+            "79c05c03dce1f5f8aba3cb1191d7182febafe58bbc2c790846a01f5fb2b7698b"
+          ],
+          "pairs": 200
+        }
+      },
+      {
+        "bam": "/tmp/sp3a-eas48s8_/experiment/partitioned/p2.bam",
+        "sha256": "bfa0847d25329ef7450058e584a4efed21ea3a03cb3550e8b9cd61a1f07dd888",
+        "checkpoint_sha256": "8867b42e01d4ba693090f0adf3424bc901ccbba2ad594878179dc176ce696871",
+        "qc": {
+          "total": 400,
+          "primary": 400,
+          "read1": 200,
+          "read2": 200,
+          "paired": 400,
+          "invalid_mate_flags": 0,
+          "expected_pairs": 200
+        },
+        "settings": {
+          "sample_id": "SYNTHETIC",
+          "reference": {
+            "": "418f74851e92af95f4f9e9ecbbf1ab8667e40e6e176dd37f3c958030d39fb6d3",
+            ".amb": "4c27ad28ba3d118a3f430075d60da8c60b1deb2e28f5d605e8bc31a155ab16b7",
+            ".ann": "7d945ceb355e47732add0d4194145cac9d9b7412e953a82c7db4760340379cb4",
+            ".bwt": "570db68e2ebc20ec0ffa24a5bd325f7ba2c4768a7749bfac8ee8fd9a31bed1ad",
+            ".pac": "042029a6631cb05f0db8233a07bd01ed391d8bef27d49c5041d6f7c6316a4354",
+            ".sa": "29ae0b82054f679ddc8da29e84fab8229457deee6ee6da93fbab35d9e33dac3b"
+          },
+          "software": {
+            "bwa": "c55e7854bd19284ff72a1f1ceb0319a611ac3be7359a97d9ffb18ca0a0d04184",
+            "samtools": "e795122c091f1795179a57904087dbacc3106c90e8b2f65ec86c6714586b6861"
+          },
+          "code": {
+            "task.py": "b4ecbcd8d59737ee26023a8e7ff64fcc65d38bbf283fefdecd5249c1e152458e",
+            "semantic_qc.py": "d667d07d93aa1432da9ffbcb906b1973c7ec7088af34ab86e9a88e6b920e72d3",
+            "recovery_arm.py": "017b653e154a6f384704e95266baa2aea579c69518c01488e86260d52223c143"
+          },
+          "manifest": "7864d9c0a3516038011aedb565a3a372298453eeca91bbf1bf35e20c11bc8f18",
+          "inputs": [
+            "c76e63d239864fb5d18417f4870953c4534a56cd2bade7273a04f4b087fb03c9",
+            "c967af43009937430eaa5cb07538b6e7bf5ba90050cdec9ad4c1c4af3f8542c4"
+          ],
+          "pairs": 200
+        }
+      }
+    ],
+    "C": [
+      {
+        "bam": "/tmp/sp3a-eas48s8_/experiment/resumed/p1.bam",
+        "sha256": "ed1e01a0d443a52817160e1955d7fe04fae03086076b0b087447541540e95282",
+        "checkpoint_sha256": "c464e1770b72b2ae04f6983b15f80fdda4841b59a13fb9e39b761685f2103f24",
+        "qc": {
+          "total": 400,
+          "primary": 400,
+          "read1": 200,
+          "read2": 200,
+          "paired": 400,
+          "invalid_mate_flags": 0,
+          "expected_pairs": 200
+        },
+        "settings": {
+          "sample_id": "SYNTHETIC",
+          "reference": {
+            "": "418f74851e92af95f4f9e9ecbbf1ab8667e40e6e176dd37f3c958030d39fb6d3",
+            ".amb": "4c27ad28ba3d118a3f430075d60da8c60b1deb2e28f5d605e8bc31a155ab16b7",
+            ".ann": "7d945ceb355e47732add0d4194145cac9d9b7412e953a82c7db4760340379cb4",
+            ".bwt": "570db68e2ebc20ec0ffa24a5bd325f7ba2c4768a7749bfac8ee8fd9a31bed1ad",
+            ".pac": "042029a6631cb05f0db8233a07bd01ed391d8bef27d49c5041d6f7c6316a4354",
+            ".sa": "29ae0b82054f679ddc8da29e84fab8229457deee6ee6da93fbab35d9e33dac3b"
+          },
+          "software": {
+            "bwa": "c55e7854bd19284ff72a1f1ceb0319a611ac3be7359a97d9ffb18ca0a0d04184",
+            "samtools": "e795122c091f1795179a57904087dbacc3106c90e8b2f65ec86c6714586b6861"
+          },
+          "code": {
+            "task.py": "b4ecbcd8d59737ee26023a8e7ff64fcc65d38bbf283fefdecd5249c1e152458e",
+            "semantic_qc.py": "d667d07d93aa1432da9ffbcb906b1973c7ec7088af34ab86e9a88e6b920e72d3",
+            "recovery_arm.py": "017b653e154a6f384704e95266baa2aea579c69518c01488e86260d52223c143"
+          },
+          "manifest": "7864d9c0a3516038011aedb565a3a372298453eeca91bbf1bf35e20c11bc8f18",
+          "inputs": [
+            "f130f510e62e7a256c4770d207e999696bc5010f061a454165c56e20cf2acf77",
+            "79c05c03dce1f5f8aba3cb1191d7182febafe58bbc2c790846a01f5fb2b7698b"
+          ],
+          "pairs": 200
+        }
+      },
+      {
+        "bam": "/tmp/sp3a-eas48s8_/experiment/resumed/p2.bam",
+        "sha256": "a0c5f41dd3d8d06804da0efb13a49cd67f082587d7fdbb332501b604111226f1",
+        "checkpoint_sha256": "5e31c848b8652971caaead4b9f933c583471dca0b6116cc26f241721baae82fd",
+        "qc": {
+          "total": 400,
+          "primary": 400,
+          "read1": 200,
+          "read2": 200,
+          "paired": 400,
+          "invalid_mate_flags": 0,
+          "expected_pairs": 200
+        },
+        "settings": {
+          "sample_id": "SYNTHETIC",
+          "reference": {
+            "": "418f74851e92af95f4f9e9ecbbf1ab8667e40e6e176dd37f3c958030d39fb6d3",
+            ".amb": "4c27ad28ba3d118a3f430075d60da8c60b1deb2e28f5d605e8bc31a155ab16b7",
+            ".ann": "7d945ceb355e47732add0d4194145cac9d9b7412e953a82c7db4760340379cb4",
+            ".bwt": "570db68e2ebc20ec0ffa24a5bd325f7ba2c4768a7749bfac8ee8fd9a31bed1ad",
+            ".pac": "042029a6631cb05f0db8233a07bd01ed391d8bef27d49c5041d6f7c6316a4354",
+            ".sa": "29ae0b82054f679ddc8da29e84fab8229457deee6ee6da93fbab35d9e33dac3b"
+          },
+          "software": {
+            "bwa": "c55e7854bd19284ff72a1f1ceb0319a611ac3be7359a97d9ffb18ca0a0d04184",
+            "samtools": "e795122c091f1795179a57904087dbacc3106c90e8b2f65ec86c6714586b6861"
+          },
+          "code": {
+            "task.py": "b4ecbcd8d59737ee26023a8e7ff64fcc65d38bbf283fefdecd5249c1e152458e",
+            "semantic_qc.py": "d667d07d93aa1432da9ffbcb906b1973c7ec7088af34ab86e9a88e6b920e72d3",
+            "recovery_arm.py": "017b653e154a6f384704e95266baa2aea579c69518c01488e86260d52223c143"
+          },
+          "manifest": "7864d9c0a3516038011aedb565a3a372298453eeca91bbf1bf35e20c11bc8f18",
+          "inputs": [
+            "c76e63d239864fb5d18417f4870953c4534a56cd2bade7273a04f4b087fb03c9",
+            "c967af43009937430eaa5cb07538b6e7bf5ba90050cdec9ad4c1c4af3f8542c4"
+          ],
+          "pairs": 200
+        }
+      }
+    ]
+  },
+  "mask": [],
+  "comparisons": {
+    "AB": {
+      "nonreference_joint_sites": 0,
+      "nonreference_genotype_agree": 0,
+      "heterozygote_union": 0,
+      "heterozygote_agree": 0,
+      "target_bases": 4000,
+      "a_callable": 0,
+      "b_callable": 0,
+      "joint_callable": 0,
+      "genotype_agree": 0,
+      "allele_intersection": 0,
+      "allele_union": 0,
+      "a_only_callable": 0,
+      "b_only_callable": 0,
+      "a_variant_outside_joint": 0,
+      "b_variant_outside_joint": 0,
+      "neither_callable": 4000,
+      "genotype_agreement": null,
+      "allele_jaccard": null,
+      "nonreference_genotype_concordance": null,
+      "heterozygote_concordance": null,
+      "excluded_bases": 0,
+      "eligible_bases": 4000
+    },
+    "BC": {
+      "nonreference_joint_sites": 0,
+      "nonreference_genotype_agree": 0,
+      "heterozygote_union": 0,
+      "heterozygote_agree": 0,
+      "target_bases": 4000,
+      "a_callable": 0,
+      "b_callable": 0,
+      "joint_callable": 0,
+      "genotype_agree": 0,
+      "allele_intersection": 0,
+      "allele_union": 0,
+      "a_only_callable": 0,
+      "b_only_callable": 0,
+      "a_variant_outside_joint": 0,
+      "b_variant_outside_joint": 0,
+      "neither_callable": 4000,
+      "genotype_agreement": null,
+      "allele_jaccard": null,
+      "nonreference_genotype_concordance": null,
+      "heterozygote_concordance": null,
+      "excluded_bases": 0,
+      "eligible_bases": 4000
+    },
+    "AC": {
+      "nonreference_joint_sites": 0,
+      "nonreference_genotype_agree": 0,
+      "heterozygote_union": 0,
+      "heterozygote_agree": 0,
+      "target_bases": 4000,
+      "a_callable": 0,
+      "b_callable": 0,
+      "joint_callable": 0,
+      "genotype_agree": 0,
+      "allele_intersection": 0,
+      "allele_union": 0,
+      "a_only_callable": 0,
+      "b_only_callable": 0,
+      "a_variant_outside_joint": 0,
+      "b_variant_outside_joint": 0,
+      "neither_callable": 4000,
+      "genotype_agreement": null,
+      "allele_jaccard": null,
+      "nonreference_genotype_concordance": null,
+      "heterozygote_concordance": null,
+      "excluded_bases": 0,
+      "eligible_bases": 4000
+    }
+  },
+  "versions": {
+    "samtools": "samtools 1.19.2",
+    "bcftools": "bcftools 1.19"
+  }
+}
+SYNTHETIC INTEGRATION PASS
