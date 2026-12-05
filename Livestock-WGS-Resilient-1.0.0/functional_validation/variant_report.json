@@ -1,0 +1,295 @@
+{
+  "reference_sha256": "023057f209fd0b8f7bd877eff587f4bb45bfd4978e23d60c9f88abc97d49e085",
+  "inputs": {
+    "A": [
+      {
+        "bam": "/home/runner/work/livestock-wgs-resilient/livestock-wgs-resilient/validation-evidence/run/experiment/continuous/continuous.bam",
+        "sha256": "ff54a577d6818ed974723b74f112cf92e1e13c3b90f6b787ccf05f1fee31ad42",
+        "checkpoint_sha256": "008a52b25024908606b9a64a03bd05948a5b5f48aebe9350cbf90a9e4ab4e19a",
+        "qc": {
+          "total": 1016,
+          "primary": 1016,
+          "read1": 508,
+          "read2": 508,
+          "paired": 1016,
+          "invalid_mate_flags": 0,
+          "expected_pairs": 508
+        },
+        "settings": {
+          "sample_id": "SYNTHETIC",
+          "reference": {
+            "": "023057f209fd0b8f7bd877eff587f4bb45bfd4978e23d60c9f88abc97d49e085",
+            ".amb": "3081251773c8746724b65c37238b01543073a74aee3115abf3f20dd05ef5dc51",
+            ".ann": "166cc2694bc0775147a71daf0b24e172cd4c093b06df2370cf211eab4b909d2f",
+            ".bwt": "d58cc17516be9497f911353f2739a0727b0fae6495e0812fab1a44c9aaa05f1b",
+            ".pac": "03b15a450c373a3b9bd7b9976a8c5e32aadbe83c0312b4fa93f8d05d50f7d900",
+            ".sa": "6a6d79f4e797e4703adb97e2a61a4b7c8d1e980ecb65823635f3618b81a8420a"
+          },
+          "software": {
+            "bwa": "c55e7854bd19284ff72a1f1ceb0319a611ac3be7359a97d9ffb18ca0a0d04184",
+            "samtools": "e795122c091f1795179a57904087dbacc3106c90e8b2f65ec86c6714586b6861"
+          },
+          "code": {
+            "task.py": "b4ecbcd8d59737ee26023a8e7ff64fcc65d38bbf283fefdecd5249c1e152458e",
+            "semantic_qc.py": "d667d07d93aa1432da9ffbcb906b1973c7ec7088af34ab86e9a88e6b920e72d3",
+            "recovery_arm.py": "017b653e154a6f384704e95266baa2aea579c69518c01488e86260d52223c143"
+          },
+          "manifest": "9533cde70edc33791f27156d0fa69ea440e5a1703ccb0441df99eb40d71ab192",
+          "inputs": [
+            "98853c13e44fc119f521d6e72ba72772f0613522a64ba2fef8d6b4d49523321f",
+            "c4ae3f93ca846c63f85a61a6a524829d1acb4f385f834f81c4806c8c98971ae7"
+          ],
+          "pairs": 508
+        }
+      }
+    ],
+    "B": [
+      {
+        "bam": "/home/runner/work/livestock-wgs-resilient/livestock-wgs-resilient/validation-evidence/run/experiment/partitioned/p1.bam",
+        "sha256": "af79339fcd8fc399b3f98c828e50773d7ce879575b035040c90f4ec8bb71af1e",
+        "checkpoint_sha256": "19cf6a3c4d5d6b48514324142d8ded8d31baec8a0e370154dbc5b1101eea9220",
+        "qc": {
+          "total": 508,
+          "primary": 508,
+          "read1": 254,
+          "read2": 254,
+          "paired": 508,
+          "invalid_mate_flags": 0,
+          "expected_pairs": 254
+        },
+        "settings": {
+          "sample_id": "SYNTHETIC",
+          "reference": {
+            "": "023057f209fd0b8f7bd877eff587f4bb45bfd4978e23d60c9f88abc97d49e085",
+            ".amb": "3081251773c8746724b65c37238b01543073a74aee3115abf3f20dd05ef5dc51",
+            ".ann": "166cc2694bc0775147a71daf0b24e172cd4c093b06df2370cf211eab4b909d2f",
+            ".bwt": "d58cc17516be9497f911353f2739a0727b0fae6495e0812fab1a44c9aaa05f1b",
+            ".pac": "03b15a450c373a3b9bd7b9976a8c5e32aadbe83c0312b4fa93f8d05d50f7d900",
+            ".sa": "6a6d79f4e797e4703adb97e2a61a4b7c8d1e980ecb65823635f3618b81a8420a"
+          },
+          "software": {
+            "bwa": "c55e7854bd19284ff72a1f1ceb0319a611ac3be7359a97d9ffb18ca0a0d04184",
+            "samtools": "e795122c091f1795179a57904087dbacc3106c90e8b2f65ec86c6714586b6861"
+          },
+          "code": {
+            "task.py": "b4ecbcd8d59737ee26023a8e7ff64fcc65d38bbf283fefdecd5249c1e152458e",
+            "semantic_qc.py": "d667d07d93aa1432da9ffbcb906b1973c7ec7088af34ab86e9a88e6b920e72d3",
+            "recovery_arm.py": "017b653e154a6f384704e95266baa2aea579c69518c01488e86260d52223c143"
+          },
+          "manifest": "c6d94ec17544758eebcef535364d2acc524dd382e2afd943cd69f302ec93b0bd",
+          "inputs": [
+            "8d9ce93d2e94c6329ef2f3ede237c32510216122a2dd959689215cea29506e1c",
+            "33e601b72556179645a72e73e0ece072c1ccd4cd78195143431f841e267ac875"
+          ],
+          "pairs": 254
+        }
+      },
+      {
+        "bam": "/home/runner/work/livestock-wgs-resilient/livestock-wgs-resilient/validation-evidence/run/experiment/partitioned/p2.bam",
+        "sha256": "6d3bee13abbfd3cae34c6510ba56b36b6baf01e3f7c29b8b2858bb580d29fa74",
+        "checkpoint_sha256": "b083c61b3b07a797a034d7ac5024599483ded4e9fc90261aaa23a4178c05ac37",
+        "qc": {
+          "total": 508,
+          "primary": 508,
+          "read1": 254,
+          "read2": 254,
+          "paired": 508,
+          "invalid_mate_flags": 0,
+          "expected_pairs": 254
+        },
+        "settings": {
+          "sample_id": "SYNTHETIC",
+          "reference": {
+            "": "023057f209fd0b8f7bd877eff587f4bb45bfd4978e23d60c9f88abc97d49e085",
+            ".amb": "3081251773c8746724b65c37238b01543073a74aee3115abf3f20dd05ef5dc51",
+            ".ann": "166cc2694bc0775147a71daf0b24e172cd4c093b06df2370cf211eab4b909d2f",
+            ".bwt": "d58cc17516be9497f911353f2739a0727b0fae6495e0812fab1a44c9aaa05f1b",
+            ".pac": "03b15a450c373a3b9bd7b9976a8c5e32aadbe83c0312b4fa93f8d05d50f7d900",
+            ".sa": "6a6d79f4e797e4703adb97e2a61a4b7c8d1e980ecb65823635f3618b81a8420a"
+          },
+          "software": {
+            "bwa": "c55e7854bd19284ff72a1f1ceb0319a611ac3be7359a97d9ffb18ca0a0d04184",
+            "samtools": "e795122c091f1795179a57904087dbacc3106c90e8b2f65ec86c6714586b6861"
+          },
+          "code": {
+            "task.py": "b4ecbcd8d59737ee26023a8e7ff64fcc65d38bbf283fefdecd5249c1e152458e",
+            "semantic_qc.py": "d667d07d93aa1432da9ffbcb906b1973c7ec7088af34ab86e9a88e6b920e72d3",
+            "recovery_arm.py": "017b653e154a6f384704e95266baa2aea579c69518c01488e86260d52223c143"
+          },
+          "manifest": "c6d94ec17544758eebcef535364d2acc524dd382e2afd943cd69f302ec93b0bd",
+          "inputs": [
+            "b5d8167cafb2f3ac27131f0a7b460ad23134b8c532a6df741efff0524119d562",
+            "05e010a11b5d085e064bbc9ddd1bef019dcbbb13121d76a7aa8ef8212b91e13f"
+          ],
+          "pairs": 254
+        }
+      }
+    ],
+    "C": [
+      {
+        "bam": "/home/runner/work/livestock-wgs-resilient/livestock-wgs-resilient/validation-evidence/run/experiment/resumed/p1.bam",
+        "sha256": "37515b592f05970cb4bffb8cd3ddca2d2b738daec37dc6a4b6174c4388b4cf35",
+        "checkpoint_sha256": "54df8ce59456e481de8b9301e531cf156b140d8ae20b1eb264bbfb32aa942132",
+        "qc": {
+          "total": 508,
+          "primary": 508,
+          "read1": 254,
+          "read2": 254,
+          "paired": 508,
+          "invalid_mate_flags": 0,
+          "expected_pairs": 254
+        },
+        "settings": {
+          "sample_id": "SYNTHETIC",
+          "reference": {
+            "": "023057f209fd0b8f7bd877eff587f4bb45bfd4978e23d60c9f88abc97d49e085",
+            ".amb": "3081251773c8746724b65c37238b01543073a74aee3115abf3f20dd05ef5dc51",
+            ".ann": "166cc2694bc0775147a71daf0b24e172cd4c093b06df2370cf211eab4b909d2f",
+            ".bwt": "d58cc17516be9497f911353f2739a0727b0fae6495e0812fab1a44c9aaa05f1b",
+            ".pac": "03b15a450c373a3b9bd7b9976a8c5e32aadbe83c0312b4fa93f8d05d50f7d900",
+            ".sa": "6a6d79f4e797e4703adb97e2a61a4b7c8d1e980ecb65823635f3618b81a8420a"
+          },
+          "software": {
+            "bwa": "c55e7854bd19284ff72a1f1ceb0319a611ac3be7359a97d9ffb18ca0a0d04184",
+            "samtools": "e795122c091f1795179a57904087dbacc3106c90e8b2f65ec86c6714586b6861"
+          },
+          "code": {
+            "task.py": "b4ecbcd8d59737ee26023a8e7ff64fcc65d38bbf283fefdecd5249c1e152458e",
+            "semantic_qc.py": "d667d07d93aa1432da9ffbcb906b1973c7ec7088af34ab86e9a88e6b920e72d3",
+            "recovery_arm.py": "017b653e154a6f384704e95266baa2aea579c69518c01488e86260d52223c143"
+          },
+          "manifest": "c6d94ec17544758eebcef535364d2acc524dd382e2afd943cd69f302ec93b0bd",
+          "inputs": [
+            "8d9ce93d2e94c6329ef2f3ede237c32510216122a2dd959689215cea29506e1c",
+            "33e601b72556179645a72e73e0ece072c1ccd4cd78195143431f841e267ac875"
+          ],
+          "pairs": 254
+        }
+      },
+      {
+        "bam": "/home/runner/work/livestock-wgs-resilient/livestock-wgs-resilient/validation-evidence/run/experiment/resumed/p2.bam",
+        "sha256": "2156021f381b097d8f381edfd88e7beb9a268c937395a7a7ac0119cdc0335a01",
+        "checkpoint_sha256": "f175b4cfacb9aa961739f610ff6478486a6434bafd1f12c290b1b4546e654aa4",
+        "qc": {
+          "total": 508,
+          "primary": 508,
+          "read1": 254,
+          "read2": 254,
+          "paired": 508,
+          "invalid_mate_flags": 0,
+          "expected_pairs": 254
+        },
+        "settings": {
+          "sample_id": "SYNTHETIC",
+          "reference": {
+            "": "023057f209fd0b8f7bd877eff587f4bb45bfd4978e23d60c9f88abc97d49e085",
+            ".amb": "3081251773c8746724b65c37238b01543073a74aee3115abf3f20dd05ef5dc51",
+            ".ann": "166cc2694bc0775147a71daf0b24e172cd4c093b06df2370cf211eab4b909d2f",
+            ".bwt": "d58cc17516be9497f911353f2739a0727b0fae6495e0812fab1a44c9aaa05f1b",
+            ".pac": "03b15a450c373a3b9bd7b9976a8c5e32aadbe83c0312b4fa93f8d05d50f7d900",
+            ".sa": "6a6d79f4e797e4703adb97e2a61a4b7c8d1e980ecb65823635f3618b81a8420a"
+          },
+          "software": {
+            "bwa": "c55e7854bd19284ff72a1f1ceb0319a611ac3be7359a97d9ffb18ca0a0d04184",
+            "samtools": "e795122c091f1795179a57904087dbacc3106c90e8b2f65ec86c6714586b6861"
+          },
+          "code": {
+            "task.py": "b4ecbcd8d59737ee26023a8e7ff64fcc65d38bbf283fefdecd5249c1e152458e",
+            "semantic_qc.py": "d667d07d93aa1432da9ffbcb906b1973c7ec7088af34ab86e9a88e6b920e72d3",
+            "recovery_arm.py": "017b653e154a6f384704e95266baa2aea579c69518c01488e86260d52223c143"
+          },
+          "manifest": "c6d94ec17544758eebcef535364d2acc524dd382e2afd943cd69f302ec93b0bd",
+          "inputs": [
+            "b5d8167cafb2f3ac27131f0a7b460ad23134b8c532a6df741efff0524119d562",
+            "05e010a11b5d085e064bbc9ddd1bef019dcbbb13121d76a7aa8ef8212b91e13f"
+          ],
+          "pairs": 254
+        }
+      }
+    ]
+  },
+  "mask": [
+    [
+      4000,
+      4000
+    ]
+  ],
+  "comparisons": {
+    "AB": {
+      "nonreference_joint_sites": 1,
+      "nonreference_genotype_agree": 1,
+      "heterozygote_union": 0,
+      "heterozygote_agree": 0,
+      "target_bases": 6000,
+      "a_callable": 1,
+      "b_callable": 1,
+      "joint_callable": 1,
+      "genotype_agree": 1,
+      "allele_intersection": 1,
+      "allele_union": 1,
+      "a_only_callable": 0,
+      "b_only_callable": 0,
+      "a_variant_outside_joint": 0,
+      "b_variant_outside_joint": 0,
+      "neither_callable": 5998,
+      "genotype_agreement": 1.0,
+      "allele_jaccard": 1.0,
+      "nonreference_genotype_concordance": 1.0,
+      "heterozygote_concordance": null,
+      "excluded_bases": 1,
+      "eligible_bases": 5999
+    },
+    "BC": {
+      "nonreference_joint_sites": 1,
+      "nonreference_genotype_agree": 1,
+      "heterozygote_union": 0,
+      "heterozygote_agree": 0,
+      "target_bases": 6000,
+      "a_callable": 1,
+      "b_callable": 1,
+      "joint_callable": 1,
+      "genotype_agree": 1,
+      "allele_intersection": 1,
+      "allele_union": 1,
+      "a_only_callable": 0,
+      "b_only_callable": 0,
+      "a_variant_outside_joint": 0,
+      "b_variant_outside_joint": 0,
+      "neither_callable": 5998,
+      "genotype_agreement": 1.0,
+      "allele_jaccard": 1.0,
+      "nonreference_genotype_concordance": 1.0,
+      "heterozygote_concordance": null,
+      "excluded_bases": 1,
+      "eligible_bases": 5999
+    },
+    "AC": {
+      "nonreference_joint_sites": 1,
+      "nonreference_genotype_agree": 1,
+      "heterozygote_union": 0,
+      "heterozygote_agree": 0,
+      "target_bases": 6000,
+      "a_callable": 1,
+      "b_callable": 1,
+      "joint_callable": 1,
+      "genotype_agree": 1,
+      "allele_intersection": 1,
+      "allele_union": 1,
+      "a_only_callable": 0,
+      "b_only_callable": 0,
+      "a_variant_outside_joint": 0,
+      "b_variant_outside_joint": 0,
+      "neither_callable": 5998,
+      "genotype_agreement": 1.0,
+      "allele_jaccard": 1.0,
+      "nonreference_genotype_concordance": 1.0,
+      "heterozygote_concordance": null,
+      "excluded_bases": 1,
+      "eligible_bases": 5999
+    }
+  },
+  "versions": {
+    "samtools": "samtools 1.19.2",
+    "bcftools": "bcftools 1.19"
+  }
+}

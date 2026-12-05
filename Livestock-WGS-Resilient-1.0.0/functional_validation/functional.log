@@ -1,0 +1,65 @@
+[bwa_index] Pack FASTA... 0.00 sec
+[bwa_index] Construct BWT for the packed sequence...
+[bwa_index] 0.00 seconds elapse.
+[bwa_index] Update BWT... 0.00 sec
+[bwa_index] Pack forward-only FASTA... 0.00 sec
+[bwa_index] Construct SA from BWT and Occ... 0.00 sec
+[main] Version: 0.7.17-r1188
+[main] CMD: bwa index /home/runner/work/livestock-wgs-resilient/livestock-wgs-resilient/validation-evidence/run/reference/ARS1_genomic.fna
+[main] Real time: 0.006 sec; CPU: 0.003 sec
+Downloading nextflow dependencies. It may require a few seconds, please wait .. [KNextflow 26.10.7 is available - Please consider updating your version to it
+
+ N E X T F L O W   ~  version 24.10.4
+
+Launching `/home/runner/work/livestock-wgs-resilient/livestock-wgs-resilient/Livestock-WGS-Resilient-1.0.0/historical_sources/85E12/Corrected_Comparator/main.nf` [cranky_meucci] DSL2 - revision: bf76a84339
+
+[-        ] ALIGN -
+
+[-        ] ALIGN | 0 of 2
+
+executor >  local (1)
+[0b/4c664a] ALIGN (1) | 0 of 2
+
+executor >  local (2)
+[dd/fc54ec] ALIGN (2) | 0 of 2
+
+executor >  local (2)
+[0b/4c664a] ALIGN (1) | 1 of 2
+
+executor >  local (2)
+[dd/fc54ec] ALIGN (2) | 2 of 2 ✔
+
+Nextflow 26.10.7 is available - Please consider updating your version to it
+
+ N E X T F L O W   ~  version 24.10.4
+
+Launching `/home/runner/work/livestock-wgs-resilient/livestock-wgs-resilient/Livestock-WGS-Resilient-1.0.0/historical_sources/85E12/Corrected_Comparator/main.nf` [naughty_fermi] DSL2 - revision: bf76a84339
+
+[-        ] ALIGN -
+
+[0b/4c664a] ALIGN (1) | 2 of 2, cached: 2 ✔
+
+[M::bwa_idx_load_from_disk] read 0 ALT contigs
+[M::process] read 508 sequences (76200 bp)...
+[M::mem_pestat] # candidate unique pairs for (FF, FR, RF, RR): (0, 254, 0, 0)
+[M::mem_pestat] skip orientation FF as there are not enough pairs
+[M::mem_pestat] analyzing insert size distribution for orientation FR...
+[M::mem_pestat] (25, 50, 75) percentile: (339, 359, 379)
+[M::mem_pestat] low and high boundaries for computing mean and std.dev: (259, 459)
+[M::mem_pestat] mean and std.dev: (358.61, 20.03)
+[M::mem_pestat] low and high boundaries for proper pairs: (219, 499)
+[M::mem_pestat] skip orientation RF as there are not enough pairs
+[M::mem_pestat] skip orientation RR as there are not enough pairs
+[M::mem_process_seqs] Processed 508 reads in 0.015 CPU sec, 0.009 real sec
+[main] Version: 0.7.17-r1188
+[main] CMD: bwa mem -t 2 -K 10000000 -R @RG\tID:SP3\tSM:SYNTHETIC /home/runner/work/livestock-wgs-resilient/livestock-wgs-resilient/validation-evidence/run/reference/ARS1_genomic.fna /home/runner/work/livestock-wgs-resilient/livestock-wgs-resilient/validation-evidence/run/experiment/inputs/p1_R1.fq /home/runner/work/livestock-wgs-resilient/livestock-wgs-resilient/validation-evidence/run/experiment/inputs/p1_R2.fq
+[main] Real time: 0.011 sec; CPU: 0.017 sec
+COMMITTED p1
+REUSE p2
+Strict BC comparison: {"nonreference_joint_sites": 1, "nonreference_genotype_agree": 1, "heterozygote_union": 0, "heterozygote_agree": 0, "target_bases": 6000, "a_callable": 1, "b_callable": 1, "joint_callable": 1, "genotype_agree": 1, "allele_intersection": 1, "allele_union": 1, "a_only_callable": 0, "b_only_callable": 0, "a_variant_outside_joint": 0, "b_variant_outside_joint": 0, "neither_callable": 5998, "genotype_agreement": 1.0, "allele_jaccard": 1.0, "nonreference_genotype_concordance": 1.0, "heterozygote_concordance": null, "excluded_bases": 1, "eligible_bases": 5999}
+A nonreference calls: [['chrSynthetic', '2000', 'C', 'A', '1/1', '26', '127'], ['chrSynthetic', '4000', 'G', 'GTGC', '1/1', '28', '127']]
+B nonreference calls: [['chrSynthetic', '2000', 'C', 'A', '1/1', '26', '127'], ['chrSynthetic', '4000', 'G', 'GTGC', '1/1', '28', '127']]
+C nonreference calls: [['chrSynthetic', '2000', 'C', 'A', '1/1', '26', '127'], ['chrSynthetic', '4000', 'G', 'GTGC', '1/1', '28', '127']]
+Known SNP recovered in all arms; insertion failures: []
+Nextflow/Python alignment concordance PASS
+Real BAM corruption recovery PASS

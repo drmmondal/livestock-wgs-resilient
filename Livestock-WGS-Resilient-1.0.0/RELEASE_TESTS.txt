@@ -1,10 +1,11 @@
+Run #4: successful GitHub Actions synthetic execution; see functional_validation. Corrected module incorporated byte-for-byte. Final package local tests below.
 ----------------------------------------------------------------------
-Ran 9 tests in 0.006s
+Ran 9 tests in 0.004s
+
+OK
+----------------------------------------------------------------------
+Ran 4 tests in 0.013s
 
 OK
 Phase72_Window_Results.csv PASS 60 rows
 Phase72_Aggregated_Results.csv PASS 6 rows
-----------------------------------------------------------------------
-Ran 4 tests in 0.014s
-
-OK

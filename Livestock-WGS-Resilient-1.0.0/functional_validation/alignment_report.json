@@ -1,0 +1,70 @@
+{
+  "sample_id": "SYNTHETIC",
+  "seed": 42,
+  "order": [
+    "partitioned",
+    "continuous",
+    "resumed"
+  ],
+  "source_sha256": {
+    "/home/runner/work/livestock-wgs-resilient/livestock-wgs-resilient/validation-evidence/run/p0_R1.fq": "8d9ce93d2e94c6329ef2f3ede237c32510216122a2dd959689215cea29506e1c",
+    "/home/runner/work/livestock-wgs-resilient/livestock-wgs-resilient/validation-evidence/run/p0_R2.fq": "33e601b72556179645a72e73e0ece072c1ccd4cd78195143431f841e267ac875",
+    "/home/runner/work/livestock-wgs-resilient/livestock-wgs-resilient/validation-evidence/run/p1_R1.fq": "b5d8167cafb2f3ac27131f0a7b460ad23134b8c532a6df741efff0524119d562",
+    "/home/runner/work/livestock-wgs-resilient/livestock-wgs-resilient/validation-evidence/run/p1_R2.fq": "05e010a11b5d085e064bbc9ddd1bef019dcbbb13121d76a7aa8ef8212b91e13f"
+  },
+  "software": {
+    "bwa": "c55e7854bd19284ff72a1f1ceb0319a611ac3be7359a97d9ffb18ca0a0d04184",
+    "samtools": "e795122c091f1795179a57904087dbacc3106c90e8b2f65ec86c6714586b6861",
+    "sort": "0052ad741146f4c344e61a9606b37209df7113ae9d569c620d1640e176d982d3",
+    "bcftools": "e5f10c99745c55212035683e150e8e31eb0f82425de4cae4ab7a3258183b2cdb"
+  },
+  "timings_seconds": {
+    "prepare": 0.04943692200001237,
+    "partitioned": 0.2814744690000168,
+    "continuous": 0.1592802800000186,
+    "resumed": [
+      0.13500183100001095,
+      0.14765695899998832
+    ],
+    "variant": 0.7695018260000097
+  },
+  "interruption": "controlled boundary stop, not process or cloud failure",
+  "alignment": {
+    "continuous_partitioned": {
+      "left_records": 1016,
+      "right_records": 1016,
+      "shared_records": 1016,
+      "left_only": 0,
+      "right_only": 0,
+      "discordant_read_names": 0,
+      "exact": true,
+      "left_sha256": "d428821f63a611ed4f1cb252136586a3b546dcd9302fa63d42782f1222c2309f",
+      "right_sha256": "d428821f63a611ed4f1cb252136586a3b546dcd9302fa63d42782f1222c2309f",
+      "nonempty": true
+    },
+    "partitioned_resumed": {
+      "left_records": 1016,
+      "right_records": 1016,
+      "shared_records": 1016,
+      "left_only": 0,
+      "right_only": 0,
+      "discordant_read_names": 0,
+      "exact": true,
+      "left_sha256": "d428821f63a611ed4f1cb252136586a3b546dcd9302fa63d42782f1222c2309f",
+      "right_sha256": "d428821f63a611ed4f1cb252136586a3b546dcd9302fa63d42782f1222c2309f",
+      "nonempty": true
+    },
+    "continuous_resumed": {
+      "left_records": 1016,
+      "right_records": 1016,
+      "shared_records": 1016,
+      "left_only": 0,
+      "right_only": 0,
+      "discordant_read_names": 0,
+      "exact": true,
+      "left_sha256": "d428821f63a611ed4f1cb252136586a3b546dcd9302fa63d42782f1222c2309f",
+      "right_sha256": "d428821f63a611ed4f1cb252136586a3b546dcd9302fa63d42782f1222c2309f",
+      "nonempty": true
+    }
+  }
+}

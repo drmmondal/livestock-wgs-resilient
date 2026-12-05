@@ -23,15 +23,18 @@ def mask_tables(paths,outputs,chrom,start,end):
         if merged and lo<=merged[-1][1]+1: merged[-1]=(merged[-1][0],max(hi,merged[-1][1]))
         else: merged.append((lo,hi))
     for src,dst in zip(paths,outputs):
-        i=0; prev=0
+        i=0; prev=0; last_kept=0
         with open(src) as f,open(dst,'w') as g:
             for line in f:
                 p=int(line.split('\t',2)[1])
-                if p<=prev: raise ValueError('unsorted or duplicate site')
+                if p<prev: raise ValueError('unsorted site')
                 prev=p
                 if not start<=p<=end: continue
                 while i<len(merged) and merged[i][1]<p: i+=1
-                if i==len(merged) or p<merged[i][0]: g.write(line)
+                if i==len(merged) or p<merged[i][0]:
+                    if p<=last_kept: raise ValueError('duplicate unmasked site')
+                    last_kept=p
+                    g.write(line)
     return merged
 
 def run(*args,stdout=None): sp.run(list(map(str,args)),check=True,stdout=stdout)

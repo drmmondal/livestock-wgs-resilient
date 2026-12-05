@@ -1,23 +1,7 @@
-# Livestock-WGS-Resilient 1.0.0 — code release candidate
-Research companion to the GigaScience Technical Note, Resource-aware and interruption-resilient whole-genome analysis of livestock in ephemeral cloud computing environments.
+# Livestock-WGS-Resilient 1.0.0 — corrected release candidate
 
-Authors: Mohan Mondal and Adamou Akourki.
+Research workflow for interruption-resilient livestock WGS. GitHub Actions run #4 (5 December 2026, commit 70dc00e) passed actual synthetic genomic execution after a masking correction. The exact tested corrected module is now permanently included. Historical sources remain unchanged. The test used 508 read pairs, two known homozygous variants and one strictly callable SNP; it is not a genome-wide accuracy or full VM-loss test. Nextflow alignment and cache reuse and corrupted BAM recovery were exercised. See functional_validation/ for logs and evidence. The final packaged layout has not yet been rerun on GitHub.
 
-## Scope
-- `portable`: dataset-specific reconstructed comparator, not authenticated original Phase72G2 source.
-- `historical_sources`: preserved Python and Nextflow snapshots; not an integrated executable workflow.
-- `workflow`: later assembly of historical modules; smoke-tested, not established as end-to-end validated.
-- `saved_evidence`: saved numerical comparison results and ten window checkpoints, not a complete restart directory.
-- `validate_release.py`: optional synthetic integration script, not evidence of genotype concordance.
+Verify: `sha256sum -c SHA256SUMS.txt`; `(cd portable && python -B -m unittest -q)`; `(cd workflow && python -B -m unittest -q test_smoke)`; `python -B portable/verify.py saved_evidence`.
 
-## Local checks (Linux)
-```sh
-python -m pip install -r requirements-review.txt
-sha256sum -c SHA256SUMS.txt
-(cd portable && python -B -m unittest -q)
-python -B portable/verify.py saved_evidence
-(cd workflow && python -B -m unittest -q test_smoke)
-```
-These checks do not rerun the original genomic experiments. Do not use Python -O. Full-input comparison requires separately supplied normalized A/B tables; C was represented by B based on historical matching fingerprints. No full VM-loss test or independent external deployment is claimed.
-
-See RIGHTS.md before publication. DOI and RRID not yet assigned.
+The portable comparator is a reconstruction, not the authenticated original Phase72G2 source. Large normalized A/B livestock tables are excluded; saved-result checks do not independently reproduce the original experiments. See RIGHTS.md for licensing scope. Reserved Zenodo version DOI: 10.5281/zenodo.24822615 (unpublished at packaging).
