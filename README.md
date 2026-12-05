@@ -2,19 +2,20 @@
 
 ## Resource-aware and interruption-resilient whole-genome analysis of livestock in ephemeral cloud computing environments
 
-**Version:** 1.0.0 (Release candidate)
+**Version:** 1.0.0 (Validated research software)
 
 ## Overview
 
-Livestock-WGS-Resilient is a research software framework designed to support resource-aware, checkpoint-enabled and interruption-resilient whole-genome sequencing analysis in resource-constrained computing environments.
+Livestock-WGS-Resilient is a research software framework designed to support resource-aware, checkpoint-enabled and interruption-resilient whole-genome sequencing analysis in ephemeral and resource-constrained computing environments.
 
-The framework integrates checkpoint management, workflow recovery, semantic quality control and genomic concordance assessment, with livestock whole-genome sequencing data as a research application.
+The framework integrates checkpoint management, workflow recovery, semantic quality control, genomic concordance assessment and computational provenance preservation, with livestock whole-genome sequencing as a research application.
 
 ## Key features
 
 - Resource-aware whole-genome analysis
-- Checkpoint-based execution and recovery
+- Checkpoint-based execution and interruption recovery
 - SHA-256-based integrity verification
+- Detection and recovery of corrupted BAM files
 - Fixed-partition reproducibility assessment
 - Genomic variant concordance assessment
 - Python and Nextflow workflow implementations
@@ -23,35 +24,69 @@ The framework integrates checkpoint management, workflow recovery, semantic qual
 
 ## Software and documentation
 
-The versioned software package is available in the following directory:
+The versioned software package is available at:
 
 [Livestock-WGS-Resilient-1.0.0](./Livestock-WGS-Resilient-1.0.0/)
 
-Please consult the package README, environment specifications, release tests and integrity manifest before execution.
+The package includes source code, historical workflow implementations, environment specifications, software tests, validation evidence, execution documentation and SHA-256 integrity manifests.
 
-## Reproducibility and validation
+## Functional validation
 
-The release candidate includes:
+GitHub Actions functional validation was successfully completed on 5 December 2026.
 
-- Historical workflow source code
-- Reconstructed concordance assessment software
-- Saved numerical verification evidence
-- Software unit tests and smoke tests
-- SHA-256 integrity manifests
+The permanently corrected software passed Run 5 (commit 1517b07) without requiring a temporary masking correction.
 
-The packaging checks reproduced 66 saved numerical comparisons and passed 13 software tests. These checks establish consistency with saved evidence but do not constitute independent replication of all original genomic experiments.
+| Validation component | Result |
+| --- | --- |
+| GitHub Actions Run 5 | PASS |
+| Workflow duration | 43 seconds |
+| Synthetic paired-end reads | 508 pairs |
+| Canonical alignment records | 1,016 |
+| Continuous, partitioned and resumed alignment concordance | 100% |
+| Known homozygous variants recovered | 2/2 |
+| Strict jointly callable SNP concordance | 1/1 |
+| Python–Nextflow alignment concordance | PASS |
+| Nextflow cache reuse | PASS |
+| Corrupted BAM recovery | PASS |
+| Comparator unit tests | 9/9 PASS |
+| Workflow smoke tests | 4/4 PASS |
+| Saved numerical comparisons | 66/66 PASS |
 
-The integrated workflow assembly has not been independently validated end to end.
+Validation logs, reports and archived evidence are available in the [functional validation directory](./Livestock-WGS-Resilient-1.0.0/functional_validation/).
+
+## Reproducibility and verification
+
+Run the following commands from the versioned software directory in a compatible Linux environment:
+
+```bash
+python -m pip install -r requirements-review.txt
+sha256sum -c SHA256SUMS.txt
+(cd portable && python -B -m unittest -q)
+(cd workflow && python -B -m unittest -q test_smoke)
+python -B portable/verify.py saved_evidence
+```
+
+Consult the packaged README and environment specifications before executing the genomic workflows.
+
+## Scope and limitations
+
+The functional validation establishes successful execution of the tested software components under controlled synthetic conditions.
+
+It does not establish genome-wide variant-calling accuracy, independent replication of all original livestock genomic experiments, heterozygous variant accuracy or recovery following complete virtual-machine loss.
+
+The portable concordance comparator is a reconstructed implementation rather than the authenticated original Phase72G2 source. Historical workflow implementations are preserved separately.
+
+Saved numerical verification establishes consistency with archived computational evidence and should not be interpreted as independent experimental replication.
 
 ## Authors
 
 **Mohan Mondal**
 
-Animal Physiology & Reproduction Laboratory, ICAR–National Dairy Research Institute, Eastern Regional Station, Kalyani, West Bengal, India.
+Animal Physiology & Reproduction Laboratory, ICAR–National Dairy Research Institute, Eastern Regional Station, A-12 Block, Kalyani–741235, West Bengal, India.
 
 **Adamou Akourki**
 
-Département des Sciences et Techniques d’Elevage, Faculté d’Agronomie et des Sciences de l’Environnement, Université Dan Dicko Dankoulodo de Maradi, Niger.
+Département des Sciences et Techniques d’Elevage, Faculté d’Agronomie et des Sciences de l’Environnement, Université Dan Dicko Dankoulodo de Maradi, BP 465, Maradi, Niger.
 
 ## Correspondence
 
@@ -64,28 +99,40 @@ Mohan Mondal
 
 Mondal M, Akourki A. Resource-aware and interruption-resilient whole-genome analysis of livestock in ephemeral cloud computing environments.
 
-Manuscript in preparation for submission to GigaScience.
+Research manuscript prepared for submission to GigaScience.
 
 ## Licensing
 
-Eligible original software: MIT License.
+Eligible original software is licensed under the MIT License.
 
-Eligible original documentation and research materials: Creative Commons Attribution 4.0 International (CC BY 4.0).
+Eligible original documentation and research materials are licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0).
 
-Third-party materials remain subject to their applicable licensing and redistribution conditions. Please consult the LICENSE and RIGHTS.md files within the versioned software directory.
+Third-party materials remain subject to their applicable licensing and redistribution conditions.
+
+See the packaged LICENSE and RIGHTS.md files for details.
 
 ## Data availability
 
 Original sequencing data are available through their respective public sequencing repositories, subject to applicable usage conditions.
 
-Full normalized genomic input tables are not included in this software release candidate.
+Large normalized livestock genomic input tables are not included in this software distribution. Saved numerical results and synthetic functional validation evidence are included.
 
 ## Citation and persistent identifiers
 
-Software DOI: Pending archival deposition.
+**Software:** Livestock-WGS-Resilient, version 1.0.0.
 
-Research Resource Identifier (RRID): Pending registration.
+**Authors:** Mohan Mondal and Adamou Akourki.
+
+**Year:** 2026.
+
+**Reserved Zenodo version DOI:** 10.5281/zenodo.24822615
+
+**Reserved Zenodo concept DOI:** 10.5281/zenodo.24822614
+
+The Zenodo identifiers remain reserved pending publication of the archival record.
+
+**Research Resource Identifier (RRID):** Pending registration.
 
 ## Repository status
 
-Private release candidate undergoing final publication and redistribution-rights review.
+Functional validation completed. Official versioned release and archival deposition are being finalized.
