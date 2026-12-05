@@ -36,21 +36,6 @@ jobs:
           (cd portable && python -B -m unittest -v)
           (cd workflow && python -B -m unittest -v test_smoke)
           python -B portable/verify.py saved_evidence
-      - name: Apply candidate masking correction to verified release
-        working-directory: Livestock-WGS-Resilient-1.0.0
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          import hashlib
-          p=Path('workflow/variant_arm.py')
-          s=p.read_text()
-          assert hashlib.sha256(p.read_bytes()).hexdigest()=='44924b8bca326dfd51f4361de960a2a80d521700f897b2e1251f1f5374c57826'
-          s=s.replace("if p<=prev: raise ValueError('unsorted or duplicate site')\n                prev=p", "if p<prev: raise ValueError('unsorted site')\n                prev=p").replace("i=0; prev=0", "i=0; prev=0; last_kept=0").replace("if i==len(merged) or p<merged[i][0]: g.write(line)","if i==len(merged) or p<merged[i][0]:\n                    if p<=last_kept: raise ValueError('duplicate unmasked site')\n                    last_kept=p\n                    g.write(line)")
-          p.write_text(s)
-          assert hashlib.sha256(p.read_bytes()).hexdigest()=='d76ac37c1463ee2dae9147d55860bae97bf112f9ff4e58cca2c31e26de45e0ee'
-          PY
-          mkdir -p "$GITHUB_WORKSPACE/validation-evidence"
-          cp workflow/variant_arm.py "$GITHUB_WORKSPACE/validation-evidence/variant_arm_corrected.py"
       - name: Real-tool integration test
         working-directory: Livestock-WGS-Resilient-1.0.0
         run: |
