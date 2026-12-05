@@ -11,11 +11,11 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -55,15 +55,15 @@ jobs:
           for j in range(2):
               a,b=d/f'p{j}_R1.fq',d/f'p{j}_R2.fq'; reads.extend([a,b])
               with a.open('w') as f,b.open('w') as g:
-                  for i,p in enumerate(range(j*7,5700,14)):
-                      r1=hap[p:p+150]; r2=hap[p+150:p+300].translate(str.maketrans('ACGT','TGCA'))[::-1]; name=f'p{j}_{i}'
+                  for i,p in enumerate(range(j*11,5680,22)):
+                      r1=hap[p:p+150]; r2=hap[p+170:p+320].translate(str.maketrans('ACGT','TGCA'))[::-1]; name=f'p{j}_{i}'
                       f.write(f'@{name}/1\n{r1}\n+\n'+ 'I'*150+'\n'); g.write(f'@{name}/2\n{r2}\n+\n'+'I'*150+'\n')
           out=d/'experiment'; run(sys.executable,root/'workflow/experiment.py',out,ref,*reads,'--seed','42','--sample-id','SYNTHETIC','--region','chrSynthetic','1','6000')
           report=json.loads((out/'report.json').read_text()); assert report['alignment']['partitioned_resumed']['exact']; assert 'REUSE p1' in (out/'resumed_second.log').read_text()
-          v=json.loads((out/'variant/report.json').read_text())['comparisons']['BC']; assert v['joint_callable']>0 and v['nonreference_joint_sites']>0 and v['genotype_agreement']==1 and v['nonreference_genotype_concordance']==1
+          v=json.loads((out/'variant/report.json').read_text())['comparisons']['BC']; print('Strict BC comparison:',json.dumps(v)); assert v['joint_callable']>0 and v['nonreference_joint_sites']>0 and v['genotype_agreement']==1 and v['nonreference_genotype_concordance']==1
           for arm in 'ABC':
               bcf=out/'variant'/arm/'norm.bcf'; run('bcftools','view','-Ov','-o',d/f'{arm}.vcf',bcf)
-              rows=[line.split('\t') for line in (out/'variant'/arm/'all.tsv').read_text().splitlines()]; assert any(int(r[1])==pos and r[2]==seq[pos-1] and r[3]==alt and r[4] in ('1/1','1|1') for r in rows), f'{arm}: SNP not recovered'; assert any(int(r[1])==anchor and r[2]==seq[anchor-1] and r[3]==seq[anchor-1]+ins and r[4] in ('1/1','1|1') for r in rows), f'{arm}: insertion not recovered'
+              rows=[line.split('\t') for line in (out/'variant'/arm/'all.tsv').read_text().splitlines()]; assert any(int(r[1])==pos and r[2]==seq[pos-1] and r[3]==alt and r[4] in ('1/1','1|1') for r in rows), f'{arm}: SNP not recovered'; print(arm, 'nonreference calls:', [r for r in rows if '1' in r[4].replace('|','/').split('/')]); assert any(int(r[1])==anchor and r[2]==seq[anchor-1] and r[3]==seq[anchor-1]+ins and r[4] in ('1/1','1|1') for r in rows), f'{arm}: insertion not recovered'
           print('Known SNP and insertion recovered in all arms; matched partition concordance PASS')
           nf=root/'historical_sources/85E12/Corrected_Comparator/main.nf'; manifest=out/'inputs/partitioned.tsv'; nfout=d/'nextflow-output'; identity=hashlib.sha256(ref.read_bytes()).hexdigest(); args=['nextflow','run',nf,'--samples',manifest,'--ref',bundle,'--sample_id','SYNTHETIC','--outdir',nfout,'--identity',identity,'-work-dir',d/'nf-work']; run(*args); run(*args,'-resume')
           sys.path.insert(0,str(root/'workflow')); from semantic_qc import audit; from disk_concordance import compare
