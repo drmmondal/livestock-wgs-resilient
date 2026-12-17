@@ -123,7 +123,7 @@ jobs:
               require("escherichia coli" in m["scientific_name"].lower(), "Unexpected organism")
               require(BIOPROJECT in {m["study_accession"],m["secondary_study_accession"]}, "Unexpected project")
               require(BIOSAMPLE in {m["sample_accession"],m["secondary_sample_accession"]}, "Unexpected sample")
-              urls=m["fastq_ftp"].split(";"); md5=m["fastq_md5"].split(";"); sizes=m["fastq_bytes"].split(";")
+              urls=m["fastq_ftp"].split(";"); md5=m["fastq_md5"].split(";"); sizes=[int(x) for x in m["fastq_bytes"].split(";")]
               require(len(urls)==len(md5)==len(sizes)==2, "Expected exactly two mate FASTQ files")
               for u,h,s in zip(urls,md5,sizes):
                   path=urllib.parse.urlparse("https://"+u.removeprefix("ftp://").removeprefix("https://"))
@@ -168,7 +168,7 @@ jobs:
                   result=sp.run(cmd,stdout=f,stderr=sp.STDOUT,env={**os.environ,"SP3_SAMPLE_ID":BIOSAMPLE,"LC_ALL":"C"})
               dt=time.perf_counter()-start
               require(result.returncode==0,f"Alignment/recovery failed, see {logfile}")
-              text=logfile.read_text()
+              text=logfile.read_text(encoding="utf-8", errors="backslashreplace")
               committed=[line.split()[1] for line in text.splitlines() if line.startswith("COMMITTED ")]
               reused=[line.split()[1] for line in text.splitlines() if line.startswith("REUSE ")]
               rss=re.search(r"Maximum resident set size \(kbytes\):\s*(\d+)",tm.read_text())
