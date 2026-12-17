@@ -7,7 +7,7 @@ jobs:
   donor:
     name: Authenticate public reads and commit first partition
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     outputs:
       upload_seconds: ${{ steps.upload_duration.outputs.seconds }}
     steps:
@@ -16,7 +16,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install released task dependencies
-        run: sudo apt-get update && sudo apt-get install -y bwa samtools time
+        run: sudo apt-get update && sudo apt-get install -y bwa samtools time curl sra-toolkit
       - name: Prepare real-read donor bundle
         shell: bash
         run: |
@@ -26,9 +26,9 @@ jobs:
           cat > sp3a-realread-bundle/driver.py <<'PYTHON'
           """SP3A independent real-read portability and cross-runner recovery test.
           
-          No changes to the released software. A public MG1655 run is downloaded in full
-          and verified against ENA MD5/byte metadata; the first 300,000 pairs are then
-          fixed in three partitions. Receiver validates all bundle hashes before work.
+          No changes to the released software. A public MG1655 run is acquired from
+          ENA full FASTQ or validated normalized NCBI SRA. The same 300,000 pairs are
+          fixed in three partitions in all benchmark arms. All transfer hashes are verified.
           """
           import argparse, csv, gzip, hashlib, io, json, os, platform, random, re, shutil, statistics
           import subprocess as sp, sys, time, urllib.parse, urllib.request
@@ -94,14 +94,14 @@ jobs:
               for attempt in range(3):
                   temp = dest.with_suffix(dest.suffix+".partial")
                   try:
-                      requested = urllib.request.Request(url, headers={"User-Agent":"SP3A-public-read-validation/1.0"})
+                      requested = urllib.request.Request(url, headers={"User-Agent":"SP3A-public-read-validation/1.0","Accept-Encoding":"identity"})
                       with urllib.request.urlopen(requested, timeout=90) as response, temp.open("wb") as f:
                           n = 0
                           for b in iter(lambda: response.read(1 << 20), b""):
                               n += len(b)
                               require(n <= cap, "Download exceeds declared limit")
                               f.write(b)
-                      require(expected_bytes is None or n == expected_bytes, "Download byte count mismatch")
+                      require(expected_bytes is None or n == expected_bytes, f"Download byte count mismatch: expected {expected_bytes}, observed {n}")
                       require(expected_md5 is None or digest(temp, "md5") == expected_md5.lower(), "ENA MD5 mismatch")
                       temp.replace(dest)
                       return
@@ -114,7 +114,11 @@ jobs:
           def get_metadata():
               fields = "run_accession,study_accession,secondary_study_accession,sample_accession,secondary_sample_accession,scientific_name,library_layout,library_strategy,instrument_platform,read_count,base_count,fastq_ftp,fastq_md5,fastq_bytes"
               query = urllib.parse.urlencode(dict(accession=ACC,result="read_run",fields=fields,format="tsv"))
-              download("https://www.ebi.ac.uk/ena/portal/api/filereport?"+query, "ena_metadata.tsv", cap=1_000_000)
+              url="https://www.ebi.ac.uk/ena/portal/api/filereport?"+query
+              try: download(url, "ena_metadata.tsv", cap=1_000_000)
+              except (OSError,RuntimeError) as e:
+                  log_event("ena_metadata_urllib_rejected",reason=str(e))
+                  curl_download(url,"ena_metadata.tsv",cap=1_000_000,seconds=60)
               with Path("ena_metadata.tsv").open() as f:
                   rs = list(csv.DictReader(f, delimiter="\t"))
               require(len(rs)==1, "Expected unique ENA run")
@@ -125,6 +129,7 @@ jobs:
               require(BIOSAMPLE in {m["sample_accession"],m["secondary_sample_accession"]}, "Unexpected sample")
               urls=m["fastq_ftp"].split(";"); md5=m["fastq_md5"].split(";"); sizes=[int(x) for x in m["fastq_bytes"].split(";")]
               require(len(urls)==len(md5)==len(sizes)==2, "Expected exactly two mate FASTQ files")
+              require(all(re.fullmatch(r"[0-9a-fA-F]{32}",h) for h in md5),"Invalid ENA MD5 metadata")
               for u,h,s in zip(urls,md5,sizes):
                   path=urllib.parse.urlparse("https://"+u.removeprefix("ftp://").removeprefix("https://"))
                   require(path.hostname=="ftp.sra.ebi.ac.uk" and path.path.endswith(("_1.fastq.gz","_2.fastq.gz")), "Unexpected ENA mate path")
@@ -140,7 +145,7 @@ jobs:
               require(bool(name),"Empty read identifier")
               return name,(h,s,p,q)
           
-          def subset(first,second,n=N,parts=PARTS):
+          def subset(first,second,n=N,parts=PARTS,exact=False):
               seen=set(); rows=[]; counts=[]
               Path("inputs").mkdir(exist_ok=True)
               with gzip.open(first,"rb") as r1, gzip.open(second,"rb") as r2:
@@ -154,6 +159,7 @@ jobs:
                               seen.add(na); a.writelines(ra); b.writelines(rb)
                               bases[0]+=len(ra[1].strip()); bases[1]+=len(rb[1].strip())
                       rows.append([ident,str(x),str(y),n]); counts.append({"partition":ident,"pairs":n,"bases_by_mate":bases})
+                  if exact: require(not r1.read(1) and not r2.read(1),"Unexpected surplus SRA FASTQ records")
               with Path("samples.tsv").open("w") as f:
                   w=csv.writer(f,delimiter="\t",lineterminator="\n");w.writerow(["id","r1","r2","pairs"]);w.writerows(rows)
               return counts
@@ -187,26 +193,196 @@ jobs:
                   require(digest(k)==v,f"Transfer SHA-256 mismatch: {k}")
               return len(d)
           
+          # Download logs survive failed acquisition. Actual data and integrity checks
+          # are kept separate from the timing experiment.
+          def log_event(event, **fields):
+              p=Path("logs/acquisition.jsonl"); p.parent.mkdir(exist_ok=True)
+              row={"event":event, **fields}
+              with p.open("a",encoding="utf-8") as f: f.write(json.dumps(row,sort_keys=True)+"\n")
+              print(json.dumps(row,sort_keys=True),flush=True)
+          
+          def file_receipt(path):
+              p=Path(path)
+              return {"file":p.name,"bytes":p.stat().st_size,"md5":digest(p,"md5"),"sha256":digest(p)}
+          
+          def curl_download(url,dest,expected_bytes=None,expected_md5=None,cap=2_000_000_000,seconds=240,attempts=2):
+              """Transfer via curl to a temporary file, validate before publication."""
+              dest=Path(dest); dest.parent.mkdir(parents=True,exist_ok=True)
+              temp=dest.with_name(dest.name+".partial")
+              require(urllib.parse.urlparse(url).scheme in {"https","ftp"},"Unsupported transfer scheme")
+              require(expected_bytes is None or type(expected_bytes) is int and 0<expected_bytes<=cap,"Invalid expected size")
+              if expected_md5 is not None: require(re.fullmatch(r"[0-9a-fA-F]{32}",expected_md5),"Invalid expected MD5")
+              for attempt in range(1,attempts+1):
+                  temp.unlink(missing_ok=True)
+                  try:
+                      cmd=["curl","--fail","--location","--silent","--show-error",
+                           "--connect-timeout","20","--max-time",str(seconds),
+                           "--speed-time","45","--speed-limit","1024","--max-filesize",str(cap),
+                           "--header","Accept-Encoding: identity","--proto","=https,ftp",
+                           "--proto-redir","=https,ftp","--output",str(temp),
+                           "--write-out","%{http_code}\t%{size_download}\t%{url_effective}",url]
+                      r=sp.run(cmd,capture_output=True,encoding="utf-8",errors="backslashreplace",timeout=seconds+30)
+                      n=temp.stat().st_size if temp.exists() else 0
+                      log_event("transfer_attempt",url=url,attempt=attempt,curl_exit=r.returncode,transport=r.stdout.strip(),stderr=r.stderr[-1000:],observed_bytes=n,expected_bytes=expected_bytes)
+                      require(r.returncode==0,f"curl exit {r.returncode}: {r.stderr[-400:]}")
+                      status=r.stdout.split("\t",1)[0]
+                      require(status in {"200","226","250"} or (url.startswith("ftp://") and status.startswith("2")),"Unexpected final transfer status: "+status)
+                      require(0<n<=cap,f"Downloaded file size outside limits: {n}")
+                      require(expected_bytes is None or n==expected_bytes,f"Byte count mismatch: expected {expected_bytes}, observed {n}")
+                      if expected_md5 is not None:
+                          observed=digest(temp,"md5")
+                          require(observed==expected_md5.lower(),f"MD5 mismatch: expected {expected_md5}, observed {observed}")
+                      temp.replace(dest)
+                      log_event("transfer_verified",url=url,file=dest.name,bytes=n,archive_md5_verified=expected_md5 is not None)
+                      return
+                  except (OSError,RuntimeError,sp.SubprocessError) as e:
+                      temp.unlink(missing_ok=True)
+                      log_event("transfer_rejected",url=url,attempt=attempt,reason=str(e))
+                      if attempt==attempts: raise RuntimeError(f"Download failed for {url}: {e}") from e
+                      time.sleep(3*attempt)
+          
+          def ena_pair(mates):
+              """Both mates must be complete and authenticated by the ENA metadata."""
+              sources=[]
+              for i,(u,h,s) in enumerate(mates,1):
+                  p=Path(f"source_{i}.fastq.gz")
+                  bare=u.removeprefix("ftp://").removeprefix("https://")
+                  errors=[]
+                  for scheme,attempts in (("https",2),("ftp",1)):
+                      url=scheme+"://"+bare
+                      try:
+                          curl_download(url,p,s,h,attempts=attempts)
+                          sources.append(dict(file_receipt(p),url=url,expected_bytes=s,expected_md5=h,validation="ENA full compressed FASTQ byte count and MD5"))
+                          break
+                      except RuntimeError as exc:
+                          errors.append(str(exc))
+                  else:
+                      raise RuntimeError("ENA FASTQ acquisition failed for mate "+str(i)+": "+"; ".join(errors))
+              return [Path("source_1.fastq.gz"),Path("source_2.fastq.gz")],dict(method="ENA_FULL_FASTQ",full_source_checks=sources,selection="First 300000 complete paired records in ENA file order; no read filtering")
+          
+          def logged_tool(cmd,label,seconds):
+              p=Path("logs")/(label+".log");p.parent.mkdir(exist_ok=True)
+              with p.open("w",encoding="utf-8") as f:
+                  f.write("COMMAND: "+json.dumps([str(x) for x in cmd])+"\n"); f.flush()
+                  r=sp.run([str(x) for x in cmd],stdout=f,stderr=sp.STDOUT,timeout=seconds,env={**os.environ,"LC_ALL":"C"})
+              require(r.returncode==0,f"{label} failed (exit {r.returncode}); see {p}")
+          
+          def sra_pair():
+              """Fallback to the same public run, normalized SRA (never SRA Lite)."""
+              for t in ("prefetch","vdb-validate","fastq-dump"):
+                  require(shutil.which(t),f"SRA fallback dependency missing: {t}")
+              work=Path("sra_acquisition"); work.mkdir(exist_ok=False)
+              cap=min(8_000_000_000,shutil.disk_usage(work).free-2_000_000_000)
+              require(cap>=1_000_000_000,"Insufficient disk space for normalized SRA archive")
+              archive=work/ACC/(ACC+".sra"); archive.parent.mkdir()
+              public_url=f"https://sra-pub-run-odp.s3.amazonaws.com/sra/{ACC}/{ACC}"
+              transport=None
+              try:
+                  curl_download(public_url,archive,cap=cap,seconds=720,attempts=1)
+                  logged_tool(["vdb-validate",archive.resolve()],"sra_aws_validate",900)
+                  transport="NCBI_PUBLIC_AWS_NORMALIZED"
+              except (OSError,RuntimeError,sp.SubprocessError) as e:
+                  log_event("sra_aws_rejected",reason=str(e))
+                  archive.unlink(missing_ok=True)
+                  # prefetch resolves the accession with the official toolkit. The
+                  # .sra extension is required; an SRA Lite result is never accepted.
+                  shutil.rmtree(archive.parent)
+                  for n in (1,2):
+                      try:
+                          logged_tool(["prefetch","--max-size",str(cap//1_000_000)+"M","--output-directory",work.resolve(),ACC],f"sra_prefetch_{n}",720)
+                          break
+                      except (OSError,RuntimeError,sp.SubprocessError) as exc:
+                          log_event("sra_prefetch_rejected",attempt=n,reason=str(exc))
+                          if n==2: raise
+                  candidates=[x for x in work.rglob(ACC+".sra") if x.is_file()]
+                  require(len(candidates)==1,"Expected a unique normalized .sra archive (SRA Lite not accepted)")
+                  archive=candidates[0]
+                  require(0<archive.stat().st_size<=cap,"Normalized .sra archive empty or exceeds cap")
+                  logged_tool(["vdb-validate",archive.resolve()],"sra_prefetch_validate",900)
+                  transport="NCBI_PREFETCH_NORMALIZED"
+              archive_receipt=file_receipt(archive)
+              read_dir=work/"fastq";read_dir.mkdir()
+              # Explicit local archive path, locked spot limit, separate biological mates.
+              # The extracted read IDs need not be identical to ENA's presentation, but
+              # this exact selection is fixed across every benchmark arm.
+              cmd=["fastq-dump","--split-files","--skip-technical","--gzip","-N","1","-X",str(N*PARTS),"--outdir",read_dir.resolve(),archive.resolve()]
+              logged_tool(cmd,"sra_fastq_dump",900)
+              fqs=[read_dir/f"{ACC}_{i}.fastq.gz" for i in (1,2)]
+              require(sorted(p.name for p in read_dir.glob("*.fastq.gz"))==sorted(p.name for p in fqs),"SRA extraction did not produce exactly two mate FASTQs")
+              require(all(p.is_file() and p.stat().st_size>0 for p in fqs),"SRA extracted mate file missing or empty")
+              receipt=dict(method=transport,archive=archive_receipt,archive_validation="vdb-validate exit 0, normalized SRA (not SRA Lite)",archive_source=public_url if transport=="NCBI_PUBLIC_AWS_NORMALIZED" else "NCBI SRA Toolkit prefetch "+ACC,
+                extraction_command=[str(x) for x in cmd],extracted_fastq_checks=[file_receipt(p) for p in fqs],
+                toolkit={t:{"version":command_version([t,"--version"]),"sha256":digest(shutil.which(t))} for t in ("prefetch","vdb-validate","fastq-dump")},
+                selection="First 300000 SRA spots (1..300000) exported as biological paired FASTQ; not an ENA compressed-byte or MD5 comparison")
+              # Archive is no longer required after full validation and extraction;
+              # hashed selected reads, provenance and logs are preserved in the artifact.
+              archive.unlink()
+              return fqs,receipt
+          
+          def acquire_reads(mates):
+              try:
+                  fqs,provenance=ena_pair(mates)
+                  # Preserve the previously locked selection protocol.
+                  counts=subset(*fqs)
+                  log_event("read_selection_verified",method=provenance["method"],pairs=sum(x["pairs"] for x in counts))
+                  return counts,provenance
+              except (OSError,RuntimeError,EOFError) as exc:
+                  log_event("ena_acquisition_rejected",reason=str(exc))
+                  for p in Path(".").glob("source_*.fastq.gz*"): p.unlink(missing_ok=True)
+                  # Remove incomplete, never-committed input partitions before fallback.
+                  shutil.rmtree("inputs",ignore_errors=True);Path("samples.tsv").unlink(missing_ok=True)
+              fqs,provenance=sra_pair()
+              counts=subset(*fqs,exact=True)
+              log_event("read_selection_verified",method=provenance["method"],pairs=sum(x["pairs"] for x in counts))
+              return counts,provenance
+          
+          def clean_acquisition():
+              for p in Path(".").glob("source_*.fastq.gz*"):p.unlink(missing_ok=True)
+              shutil.rmtree("sra_acquisition",ignore_errors=True)
+          
+          def check_reference(path):
+              lines=Path(path).read_text(encoding="ascii").splitlines()
+              require(bool(lines) and bool(lines[0].split()) and lines[0].split()[0]==">"+REF and sum(len(x) for x in lines[1:])==4_641_652 and not any(x.startswith(">") for x in lines[1:]),"Wrong reference accession or length")
+              require(all(re.fullmatch("[ACGTNacgtn]+",x) for x in lines[1:]),"Unexpected reference sequence characters")
+          
+          def acquire_reference():
+              dest=Path("inputs/ref.fa")
+              url="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id="+REF+"&rettype=fasta&retmode=text"
+              try:
+                  curl_download(url,dest,cap=10_000_000,seconds=120,attempts=2)
+                  check_reference(dest)
+                  return dict(method="NCBI_REFSEQ_EFETCH",url=url,sha256=digest(dest),accession=REF,sequence_bases=4_641_652)
+              except (OSError,RuntimeError,UnicodeError) as exc:
+                  log_event("refseq_efetch_rejected",reason=str(exc));dest.unlink(missing_ok=True)
+              assembly="GCF_000005845.2_ASM584v2";base="https://ftp.ncbi.nlm.nih.gov/genomes/all/GCF/000/005/845/"+assembly+"/"
+              fname=assembly+"_genomic.fna.gz"
+              md5file=Path("reference_md5checksums.txt")
+              curl_download(base+"md5checksums.txt",md5file,cap=2_000_000,seconds=60)
+              hits=[x.split()[0] for x in md5file.read_text().splitlines() if len(x.split())>=2 and x.split()[-1].removeprefix("./")==fname]
+              require(len(hits)==1 and re.fullmatch(r"[0-9a-fA-F]{32}",hits[0]),"Reference assembly MD5 record not found")
+              z=Path("reference.fna.gz")
+              curl_download(base+fname,z,expected_md5=hits[0],cap=10_000_000,seconds=120)
+              receipt=file_receipt(z)
+              with gzip.open(z,"rb") as f: data=f.read(10_000_001)
+              require(len(data)<=10_000_000,"Reference decompression cap exceeded")
+              dest.write_bytes(data);check_reference(dest);z.unlink()
+              return dict(method="NCBI_REFSEQ_ASSEMBLY_FTP",url=base+fname,assembly=assembly,compressed_file=receipt,expected_md5=hits[0],sha256=digest(dest),accession=REF,sequence_bases=4_641_652)
+          
           def prepare(release):
               env=environment(release); dump("donor_environment.json",env)
               metadata,mates=get_metadata()
-              require(all(0<s<2_000_000_000 for _,_,s in mates),"ENA source files exceed limit")
-              for i,(u,h,s) in enumerate(mates,1):
-                  path=f"source_{i}.fastq.gz"
-                  download("https://"+u.removeprefix("ftp://").removeprefix("https://"),path,s,h)
-              source=[{"file":f"source_{i}.fastq.gz","bytes":Path(f"source_{i}.fastq.gz").stat().st_size,"md5":digest(f"source_{i}.fastq.gz","md5"),"sha256":digest(f"source_{i}.fastq.gz")} for i in (1,2)]
-              counts=subset("source_1.fastq.gz","source_2.fastq.gz")
-              for i in (1,2): Path(f"source_{i}.fastq.gz").unlink()
-              url="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id="+REF+"&rettype=fasta&retmode=text"
-              download(url,"inputs/ref.fa",cap=10_000_000)
-              lines=Path("inputs/ref.fa").read_text().splitlines()
-              require(lines[0].split()[0]==">"+REF and sum(len(x) for x in lines[1:])==4_641_652 and not any(x.startswith(">") for x in lines[1:]),"Wrong reference accession or length")
+              require(all(0<s for _,_,s in mates),"Invalid ENA source size")
+              counts,acq=acquire_reads(mates)
+              # Preserve selected sequence provenance BEFORE any later failure.
+              dump("data_provenance.json",dict(accession=ACC,biosample=BIOSAMPLE,bioproject=BIOPROJECT,metadata=metadata,acquisition=acq,partitions=counts))
+              clean_acquisition()
+              ref=acquire_reference()
               sp.run(["bwa","index","inputs/ref.fa"],check=True)
-              dump("data_provenance.json",dict(accession=ACC,biosample=BIOSAMPLE,bioproject=BIOPROJECT,reference=REF,reference_url=url,reference_sha256=digest("inputs/ref.fa"),metadata=metadata,full_source_checks=source,selection="First 300000 read pairs in ENA file order, no filtering or synthetic reads",partitions=counts))
+              dump("data_provenance.json",dict(accession=ACC,biosample=BIOSAMPLE,bioproject=BIOPROJECT,reference=REF,reference_source=ref,metadata=metadata,acquisition=acq,partitions=counts))
               donor=run(release,"donor","donor_initial",True); check_events(donor,["p0"],[])
               dump("donor_result.json",donor)
               make_manifest([p for p in Path(".").rglob("*") if p.is_file()],"bundle_sha256.json")
-              print("PASS: source MD5/bytes, paired FASTQ, reference version, and donor checkpoint verified",flush=True)
+              print("PASS: authenticated source, paired FASTQ, reference version, and donor checkpoint verified",flush=True)
           
           def copy_checkpoint(src,dest):
               src=Path(src);dest=Path(dest);dest.mkdir(parents=True,exist_ok=False)
@@ -300,7 +476,7 @@ jobs:
               metrics={}
               for k in ("restart_total_s","recovery_total_s","saved_pct"):
                   x=[r[k] for r in rows];metrics[k]={"mean":statistics.mean(x),"sample_sd":statistics.stdev(x),"min":min(x),"max":max(x)}
-              dump("summary.json",dict(status="PASS",accession=ACC,reference=REF,unique_read_pairs=N*PARTS,technical_blocks=BLOCKS,paired_metrics=metrics,cross_runner_reuse=True,canonical_agreement_all=True,interpretation="One non-caprine biological dataset; five technical repetitions, not five independent samples. GNU time max RSS is process-tree-reported, not concurrent aggregate RAM. Output bytes at end, not peak disk use."))
+              dump("summary.json",dict(status="PASS",accession=ACC,reference=REF,unique_read_pairs=N*PARTS,technical_blocks=BLOCKS,acquisition_method=json.loads(Path("data_provenance.json").read_text())["acquisition"]["method"],paired_metrics=metrics,cross_runner_reuse=True,canonical_agreement_all=True,interpretation="One non-caprine biological dataset; five technical repetitions, not five independent samples. GNU time max RSS is process-tree-reported, not concurrent aggregate RAM. Output bytes at end, not peak disk use."))
               make_manifest([p for p in Path(".").rglob("*") if p.is_file()],"final_sha256.json")
               print("PASS: independent real reads; distinct-boot checkpoint transfer; five matched blocks; zero canonical discordance",flush=True)
           
