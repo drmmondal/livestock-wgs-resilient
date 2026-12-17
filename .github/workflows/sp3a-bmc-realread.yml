@@ -1,0 +1,392 @@
+name: SP3A BMC real-read portability and cross-runner recovery
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  donor:
+    name: Authenticate public reads and commit first partition
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    outputs:
+      upload_seconds: ${{ steps.upload_duration.outputs.seconds }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install released task dependencies
+        run: sudo apt-get update && sudo apt-get install -y bwa samtools time
+      - name: Prepare real-read donor bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d Livestock-WGS-Resilient-1.0.0/workflow
+          mkdir sp3a-realread-bundle
+          cat > sp3a-realread-bundle/driver.py <<'PYTHON'
+          """SP3A independent real-read portability and cross-runner recovery test.
+          
+          No changes to the released software. A public MG1655 run is downloaded in full
+          and verified against ENA MD5/byte metadata; the first 300,000 pairs are then
+          fixed in three partitions. Receiver validates all bundle hashes before work.
+          """
+          import argparse, csv, gzip, hashlib, io, json, os, platform, random, re, shutil, statistics
+          import subprocess as sp, sys, time, urllib.parse, urllib.request
+          from pathlib import Path
+          
+          ACC = "SRR001666"
+          BIOPROJECT = "PRJNA30551"
+          BIOSAMPLE = "SAMN00000749"
+          REF = "NC_000913.3"
+          N = 100_000
+          PARTS = 3
+          BLOCKS = 5
+          CODE = {
+              "disk_concordance.py": "1ed56f16fe2955077c6eb21385eefc5d639ed0cd623027a450c274fef31cca0f",
+              "recovery_arm.py": "017b653e154a6f384704e95266baa2aea579c69518c01488e86260d52223c143",
+              "semantic_qc.py": "d667d07d93aa1432da9ffbcb906b1973c7ec7088af34ab86e9a88e6b920e72d3",
+              "task.py": "b4ecbcd8d59737ee26023a8e7ff64fcc65d38bbf283fefdecd5249c1e152458e",
+          }
+          
+          def require(ok, message):
+              if not ok:
+                  raise RuntimeError(message)
+          
+          def digest(path, alg="sha256"):
+              h = hashlib.new(alg)
+              with Path(path).open("rb") as f:
+                  for chunk in iter(lambda: f.read(1 << 20), b""):
+                      h.update(chunk)
+              return h.hexdigest()
+          
+          def dump(path, obj):
+              p = Path(path)
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_text(json.dumps(obj, indent=2, sort_keys=True) + "\n")
+          
+          def command_version(cmd):
+              r = sp.run(cmd, capture_output=True, text=True)
+              return (r.stdout + r.stderr).strip()
+          
+          def environment(release):
+              for file, expected in CODE.items():
+                  require(digest(release/"workflow"/file) == expected, f"Released module mismatch: {file}")
+              tools = {t: digest(shutil.which(t)) for t in ("bwa", "samtools")}
+              return {
+                  "commit": os.environ.get("GITHUB_SHA", "local"),
+                  "run_id": os.environ.get("GITHUB_RUN_ID", "local"),
+                  "run_attempt": os.environ.get("GITHUB_RUN_ATTEMPT", "local"),
+                  "runner": os.environ.get("RUNNER_NAME", "local"),
+                  "boot_id_sha256": digest("/proc/sys/kernel/random/boot_id"),
+                  "os": platform.platform(),
+                  "python": sys.version,
+                  "bwa_version": command_version(["bwa"]),
+                  "samtools_version": command_version(["samtools", "--version"]),
+                  "tool_sha256": tools,
+                  "release_code_sha256": CODE,
+                  "driver_sha256": digest(Path(__file__).resolve()),
+                  "memory_kib": next(int(x.split()[1]) for x in Path("/proc/meminfo").read_text().splitlines() if x.startswith("MemTotal:")),
+                  "cpus": os.cpu_count(),
+              }
+          
+          def download(url, dest, expected_bytes=None, expected_md5=None, cap=2_000_000_000):
+              dest = Path(dest)
+              for attempt in range(3):
+                  temp = dest.with_suffix(dest.suffix+".partial")
+                  try:
+                      requested = urllib.request.Request(url, headers={"User-Agent":"SP3A-public-read-validation/1.0"})
+                      with urllib.request.urlopen(requested, timeout=90) as response, temp.open("wb") as f:
+                          n = 0
+                          for b in iter(lambda: response.read(1 << 20), b""):
+                              n += len(b)
+                              require(n <= cap, "Download exceeds declared limit")
+                              f.write(b)
+                      require(expected_bytes is None or n == expected_bytes, "Download byte count mismatch")
+                      require(expected_md5 is None or digest(temp, "md5") == expected_md5.lower(), "ENA MD5 mismatch")
+                      temp.replace(dest)
+                      return
+                  except (OSError, RuntimeError) as exc:
+                      temp.unlink(missing_ok=True)
+                      if attempt == 2: raise
+                      print(f"Download retry {attempt+1}: {exc}", flush=True)
+                      time.sleep(5*(attempt+1))
+          
+          def get_metadata():
+              fields = "run_accession,study_accession,secondary_study_accession,sample_accession,secondary_sample_accession,scientific_name,library_layout,library_strategy,instrument_platform,read_count,base_count,fastq_ftp,fastq_md5,fastq_bytes"
+              query = urllib.parse.urlencode(dict(accession=ACC,result="read_run",fields=fields,format="tsv"))
+              download("https://www.ebi.ac.uk/ena/portal/api/filereport?"+query, "ena_metadata.tsv", cap=1_000_000)
+              with Path("ena_metadata.tsv").open() as f:
+                  rs = list(csv.DictReader(f, delimiter="\t"))
+              require(len(rs)==1, "Expected unique ENA run")
+              m=rs[0]
+              require(m["run_accession"]==ACC and m["library_layout"]=="PAIRED" and m["library_strategy"]=="WGS" and m["instrument_platform"]=="ILLUMINA", "Run is not paired Illumina WGS")
+              require("escherichia coli" in m["scientific_name"].lower(), "Unexpected organism")
+              require(BIOPROJECT in {m["study_accession"],m["secondary_study_accession"]}, "Unexpected project")
+              require(BIOSAMPLE in {m["sample_accession"],m["secondary_sample_accession"]}, "Unexpected sample")
+              urls=m["fastq_ftp"].split(";"); md5=m["fastq_md5"].split(";"); sizes=m["fastq_bytes"].split(";")
+              require(len(urls)==len(md5)==len(sizes)==2, "Expected exactly two mate FASTQ files")
+              for u,h,s in zip(urls,md5,sizes):
+                  path=urllib.parse.urlparse("https://"+u.removeprefix("ftp://").removeprefix("https://"))
+                  require(path.hostname=="ftp.sra.ebi.ac.uk" and path.path.endswith(("_1.fastq.gz","_2.fastq.gz")), "Unexpected ENA mate path")
+              # Match file suffix explicitly rather than assuming return order.
+              mates=sorted(zip(urls,md5,sizes),key=lambda x: 1 if x[0].endswith("_1.fastq.gz") else 2)
+              require(mates[0][0].endswith("_1.fastq.gz") and mates[1][0].endswith("_2.fastq.gz"),"Missing ENA mate file")
+              return m,mates
+          
+          def record(f):
+              h,s,p,q=(f.readline() for _ in range(4))
+              require(h.startswith(b"@") and p.startswith(b"+") and s.strip() and len(s.rstrip(b"\r\n"))==len(q.rstrip(b"\r\n")),"Malformed or truncated FASTQ")
+              name=h[1:].split()[0].removesuffix(b"/1").removesuffix(b"/2")
+              require(bool(name),"Empty read identifier")
+              return name,(h,s,p,q)
+          
+          def subset(first,second,n=N,parts=PARTS):
+              seen=set(); rows=[]; counts=[]
+              Path("inputs").mkdir(exist_ok=True)
+              with gzip.open(first,"rb") as r1, gzip.open(second,"rb") as r2:
+                  for j in range(parts):
+                      ident=f"p{j}"; x=Path(f"inputs/{ident}_1.fq"); y=Path(f"inputs/{ident}_2.fq")
+                      bases=[0,0]
+                      with x.open("wb") as a, y.open("wb") as b:
+                          for _ in range(n):
+                              na,ra=record(r1); nb,rb=record(r2)
+                              require(na==nb and na not in seen,"Mate identity mismatch or duplicate read ID")
+                              seen.add(na); a.writelines(ra); b.writelines(rb)
+                              bases[0]+=len(ra[1].strip()); bases[1]+=len(rb[1].strip())
+                      rows.append([ident,str(x),str(y),n]); counts.append({"partition":ident,"pairs":n,"bases_by_mate":bases})
+              with Path("samples.tsv").open("w") as f:
+                  w=csv.writer(f,delimiter="\t",lineterminator="\n");w.writerow(["id","r1","r2","pairs"]);w.writerows(rows)
+              return counts
+          
+          def run(release,dest,label,stop=False):
+              dest=Path(dest); logfile=Path("logs")/(label+".log"); logfile.parent.mkdir(exist_ok=True)
+              tm=Path("logs")/(label+".time.txt")
+              cmd=["/usr/bin/time","-v","-o",str(tm),sys.executable,"-B",str(release/"workflow"/"recovery_arm.py"),"samples.tsv","inputs/ref.fa",str(dest)]
+              if stop: cmd+=["--stop-after","1"]
+              start=time.perf_counter()
+              with logfile.open("w") as f:
+                  result=sp.run(cmd,stdout=f,stderr=sp.STDOUT,env={**os.environ,"SP3_SAMPLE_ID":BIOSAMPLE,"LC_ALL":"C"})
+              dt=time.perf_counter()-start
+              require(result.returncode==0,f"Alignment/recovery failed, see {logfile}")
+              text=logfile.read_text()
+              committed=[line.split()[1] for line in text.splitlines() if line.startswith("COMMITTED ")]
+              reused=[line.split()[1] for line in text.splitlines() if line.startswith("REUSE ")]
+              rss=re.search(r"Maximum resident set size \(kbytes\):\s*(\d+)",tm.read_text())
+              require(rss is not None,"GNU time RSS measurement missing")
+              return {"seconds":dt,"committed":committed,"reused":reused,"gnu_time_max_rss_kib":int(rss.group(1)),"output_bytes_at_end":sum(p.stat().st_size for p in dest.rglob("*") if p.is_file()),"command":cmd}
+          
+          def check_events(result, committed, reused):
+              require(result["committed"]==committed and result["reused"]==reused, f"Unexpected commit or reuse events: {result}")
+          
+          def make_manifest(paths, dest):
+              dump(dest,{str(p):digest(p) for p in sorted(set(paths)) if p.is_file() and p!=Path(dest)})
+          
+          def verify_manifest(path):
+              d=json.loads(Path(path).read_text())
+              for k,v in d.items():
+                  require(digest(k)==v,f"Transfer SHA-256 mismatch: {k}")
+              return len(d)
+          
+          def prepare(release):
+              env=environment(release); dump("donor_environment.json",env)
+              metadata,mates=get_metadata()
+              require(all(0<s<2_000_000_000 for _,_,s in mates),"ENA source files exceed limit")
+              for i,(u,h,s) in enumerate(mates,1):
+                  path=f"source_{i}.fastq.gz"
+                  download("https://"+u.removeprefix("ftp://").removeprefix("https://"),path,s,h)
+              source=[{"file":f"source_{i}.fastq.gz","bytes":Path(f"source_{i}.fastq.gz").stat().st_size,"md5":digest(f"source_{i}.fastq.gz","md5"),"sha256":digest(f"source_{i}.fastq.gz")} for i in (1,2)]
+              counts=subset("source_1.fastq.gz","source_2.fastq.gz")
+              for i in (1,2): Path(f"source_{i}.fastq.gz").unlink()
+              url="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id="+REF+"&rettype=fasta&retmode=text"
+              download(url,"inputs/ref.fa",cap=10_000_000)
+              lines=Path("inputs/ref.fa").read_text().splitlines()
+              require(lines[0].split()[0]==">"+REF and sum(len(x) for x in lines[1:])==4_641_652 and not any(x.startswith(">") for x in lines[1:]),"Wrong reference accession or length")
+              sp.run(["bwa","index","inputs/ref.fa"],check=True)
+              dump("data_provenance.json",dict(accession=ACC,biosample=BIOSAMPLE,bioproject=BIOPROJECT,reference=REF,reference_url=url,reference_sha256=digest("inputs/ref.fa"),metadata=metadata,full_source_checks=source,selection="First 300000 read pairs in ENA file order, no filtering or synthetic reads",partitions=counts))
+              donor=run(release,"donor","donor_initial",True); check_events(donor,["p0"],[])
+              dump("donor_result.json",donor)
+              make_manifest([p for p in Path(".").rglob("*") if p.is_file()],"bundle_sha256.json")
+              print("PASS: source MD5/bytes, paired FASTQ, reference version, and donor checkpoint verified",flush=True)
+          
+          def copy_checkpoint(src,dest):
+              src=Path(src);dest=Path(dest);dest.mkdir(parents=True,exist_ok=False)
+              start=time.perf_counter()
+              for s in (".bam",".checkpoint.json"): shutil.copy2(src/("p0"+s),dest/("p0"+s))
+              return time.perf_counter()-start
+          
+          def identities(sam, fq1, fq2, records):
+              expected=set(records(fq1))
+              require(expected==set(records(fq2)) and len(expected)==N,"Input mate identities mismatch")
+              seen=set(); mapped=0; proper=0; total=0
+              with Path(sam).open("rb") as f:
+                  for line in f:
+                      if line.startswith(b"@"): continue
+                      r=line.rstrip(b"\r\n").split(b"\t"); total+=1
+                      flag=int(r[1]); name=r[0].removesuffix(b"/1").removesuffix(b"/2")
+                      if flag & 2304: continue
+                      require((flag&1) and bool(flag&64)!=bool(flag&128) and name in expected,"Unexpected SAM primary identity or flags")
+                      key=(name,1 if flag&64 else 2)
+                      require(key not in seen,"Duplicate SAM primary mate identity")
+                      seen.add(key); mapped+=not bool(flag&4); proper+=bool(flag&2)
+              require(len(seen)==2*N,"Missing primary mate identity")
+              return {"records":total,"primary":len(seen),"mapped_primary":mapped,"proper_pair_primary":proper}
+          
+          def compare_arms(release,left,right,work):
+              sys.path.insert(0,str(release/"workflow"))
+              from disk_concordance import compare
+              from semantic_qc import audit,records
+              from recovery_arm import sha
+              groups=[]; summaries={}
+              for dest in (Path(left),Path(right)):
+                  sam_paths=[]; bams=[]
+                  for j in range(PARTS):
+                      bam=dest/f"p{j}.bam"; ck=dest/f"p{j}.checkpoint.json"; c=json.loads(ck.read_text())
+                      require(sha(bam)==c["bam_sha256"] and audit("samtools",bam,N)==c["qc"],"Committed BAM/checkpoint mismatch")
+                      sam=dest/f"p{j}.sam"
+                      sp.run(["samtools","view","-o",str(sam),str(bam)],check=True)
+                      ident=identities(sam,Path(f"inputs/p{j}_1.fq"),Path(f"inputs/p{j}_2.fq"),records)
+                      bams.append({"partition":j,"bam_sha256":sha(bam),"qc":c["qc"],"identities":ident})
+                      sam_paths.append(sam)
+                  groups.append(sam_paths); summaries[str(dest)]=bams
+              concord=compare(*groups,str(work))
+              require(concord["exact"] and concord["nonempty"] and concord["shared_records"]>=2*N*PARTS and concord["discordant_read_names"]==0,"Canonical SAM mismatch")
+              # Derived SAM is reproducible from archived BAM and need not duplicate storage.
+              for group in groups:
+                  for sam in group: sam.unlink()
+              return {"canonical":concord,"bam_audits":summaries}
+          
+          def receiver(release):
+              checked=verify_manifest("bundle_sha256.json")
+              donor_env=json.loads(Path("donor_environment.json").read_text())
+              env=environment(release); dump("receiver_environment.json",env)
+              require(donor_env["boot_id_sha256"]!=env["boot_id_sha256"],"Not a separate booted runner")
+              for k in ("commit","run_id","run_attempt","tool_sha256","release_code_sha256","driver_sha256"):
+                  require(donor_env[k]==env[k],f"Donor and receiver mismatch: {k}")
+              donor_sha=digest("donor/p0.bam")
+              donor_ck=digest("donor/p0.checkpoint.json")
+              # Cross-runner reconstruction and full restart, on same receiving runner.
+              base=Path("cross_runner");base.mkdir()
+              copy_s=copy_checkpoint("donor",base/"recovery")
+              rec=run(release,base/"recovery","cross_recovery")
+              check_events(rec,["p1","p2"],["p0"])
+              require(digest(base/"recovery/p0.bam")==donor_sha and digest(base/"recovery/p0.checkpoint.json")==donor_ck,"Transferred checkpoint not preserved byte-for-byte")
+              fresh=run(release,base/"fresh","cross_fresh")
+              check_events(fresh,["p0","p1","p2"],[])
+              cross=compare_arms(release,base/"fresh",base/"recovery",base)
+              dump("cross_runner_result.json",dict(bundle_files_verified=checked,separate_boot=True,copy_s=copy_s,donor=json.loads(Path("donor_result.json").read_text()),recovery=rec,fresh=fresh,**cross,artifact_upload_s=os.environ.get("DONOR_UPLOAD_SECONDS"),artifact_download_s=os.environ.get("RECEIVER_DOWNLOAD_SECONDS"),timing_note="Cross-runner timings descriptive; full artifact transfer includes inputs and cannot isolate checkpoint transfer. Not a hard VM crash."))
+              rows=[]
+              orders=[["fresh","recovery"] for _ in range(3)]+[["recovery","fresh"] for _ in range(2)]
+              random.Random(951).shuffle(orders)
+              for i in range(BLOCKS):
+                  base=Path("matched")/f"block{i+1}";base.mkdir(parents=True)
+                  initial=run(release,base/"partial",f"block{i+1}_initial",True)
+                  check_events(initial,["p0"],[])
+                  copy_s=copy_checkpoint(base/"partial",base/"recovery")
+                  checkpoint_sha=digest(base/"partial/p0.bam")
+                  shutil.rmtree(base/"partial")
+                  order=orders[i]
+                  arms={}
+                  for arm in order:
+                      result=run(release,base/arm,f"block{i+1}_{arm}")
+                      check_events(result,["p0","p1","p2"] if arm=="fresh" else ["p1","p2"],[] if arm=="fresh" else ["p0"])
+                      arms[arm]=result
+                  require(digest(base/"recovery/p0.bam")==checkpoint_sha,"Checkpoint BAM changed")
+                  concord=compare_arms(release,base/"fresh",base/"recovery",base)
+                  restart=initial["seconds"]+arms["fresh"]["seconds"]
+                  recover=initial["seconds"]+copy_s+arms["recovery"]["seconds"]
+                  rows.append(dict(block=i+1,order=order,initial=initial,copy_s=copy_s,arms=arms,restart_total_s=restart,recovery_total_s=recover,saved_pct=100*(restart-recover)/restart,**concord))
+                  dump("matched_results.json",rows)
+                  print(f"PASS matched block {i+1}: {rows[-1]['saved_pct']:.3f}% paired time reduction",flush=True)
+              metrics={}
+              for k in ("restart_total_s","recovery_total_s","saved_pct"):
+                  x=[r[k] for r in rows];metrics[k]={"mean":statistics.mean(x),"sample_sd":statistics.stdev(x),"min":min(x),"max":max(x)}
+              dump("summary.json",dict(status="PASS",accession=ACC,reference=REF,unique_read_pairs=N*PARTS,technical_blocks=BLOCKS,paired_metrics=metrics,cross_runner_reuse=True,canonical_agreement_all=True,interpretation="One non-caprine biological dataset; five technical repetitions, not five independent samples. GNU time max RSS is process-tree-reported, not concurrent aggregate RAM. Output bytes at end, not peak disk use."))
+              make_manifest([p for p in Path(".").rglob("*") if p.is_file()],"final_sha256.json")
+              print("PASS: independent real reads; distinct-boot checkpoint transfer; five matched blocks; zero canonical discordance",flush=True)
+          
+          def main():
+              p=argparse.ArgumentParser()
+              p.add_argument("mode",choices=("prepare","receive"))
+              p.add_argument("--release",type=Path,required=True)
+              args=p.parse_args()
+              release=args.release.resolve()
+              require(release.is_dir(),"Expected release directory absent")
+              if args.mode=="prepare": prepare(release)
+              else: receiver(release)
+          if __name__=="__main__": main()
+          PYTHON
+          cd sp3a-realread-bundle
+          python -B driver.py prepare --release ../Livestock-WGS-Resilient-1.0.0
+      - name: Mark transfer start
+        id: upload_start
+        run: echo "ns=$(date +%s%N)" >> "$GITHUB_OUTPUT"
+      - name: Upload authenticated donor checkpoint and inputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: sp3a-realread-donor
+          path: sp3a-realread-bundle/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Record artifact upload step duration
+        id: upload_duration
+        env:
+          START_NS: ${{ steps.upload_start.outputs.ns }}
+        run: python -c 'import time, os; print("seconds="+str((time.time_ns()-int(os.environ["START_NS"]))/1e9))' >> "$GITHUB_OUTPUT"
+      - name: Preserve preparation failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sp3a-realread-donor-diagnostics
+          path: |
+            sp3a-realread-bundle/driver.py
+            sp3a-realread-bundle/ena_metadata.tsv
+            sp3a-realread-bundle/*environment.json
+            sp3a-realread-bundle/*provenance.json
+            sp3a-realread-bundle/logs/
+          if-no-files-found: warn
+          retention-days: 14
+  receiver:
+    name: Recover on separate runner and benchmark five matched blocks
+    needs: donor
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install released task dependencies
+        run: sudo apt-get update && sudo apt-get install -y bwa samtools time
+      - name: Mark download start
+        id: download_start
+        run: echo "ns=$(date +%s%N)" >> "$GITHUB_OUTPUT"
+      - name: Download authenticated donor checkpoint and inputs
+        uses: actions/download-artifact@v4
+        with:
+          name: sp3a-realread-donor
+          path: sp3a-realread-bundle/
+      - name: Record artifact download step duration
+        id: download_duration
+        env:
+          START_NS: ${{ steps.download_start.outputs.ns }}
+        run: python -c 'import time, os; print("seconds="+str((time.time_ns()-int(os.environ["START_NS"]))/1e9))' >> "$GITHUB_OUTPUT"
+      - name: Separate-runner recovery and matched real-read benchmarks
+        env:
+          DONOR_UPLOAD_SECONDS: ${{ needs.donor.outputs.upload_seconds }}
+          RECEIVER_DOWNLOAD_SECONDS: ${{ steps.download_duration.outputs.seconds }}
+        run: |
+          set -euo pipefail
+          cd sp3a-realread-bundle
+          python -B driver.py receive --release ../Livestock-WGS-Resilient-1.0.0
+          echo '### SP3A real-read validation' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat summary.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - name: Preserve complete benchmark and diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sp3a-realread-evidence
+          path: sp3a-realread-bundle/
+          if-no-files-found: warn
+          retention-days: 14
