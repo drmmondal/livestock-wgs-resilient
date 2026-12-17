@@ -1,0 +1,21 @@
+name: SP3A BMC matched recovery benchmark
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: sudo apt-get update && sudo apt-get install -y bwa samtools
+      - run: python -B benchmark.py Livestock-WGS-Resilient-1.0.0 bmc-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sp3a-bmc-benchmark-evidence
+          path: bmc-evidence/
