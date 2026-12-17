@@ -65,7 +65,7 @@ jobs:
               p.write_text(json.dumps(obj, indent=2, sort_keys=True) + "\n")
           
           def command_version(cmd):
-              r = sp.run(cmd, capture_output=True, text=True)
+              r = sp.rur = sp.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="backslashreplace")n(cmd, capture_output=True, text=True)
               return (r.stdout + r.stderr).strip()
           
           def environment(release):
